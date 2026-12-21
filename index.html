@@ -71,25 +71,16 @@
   .mrow{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:10px;
         padding:7px 9px;border-left:3px solid var(--line)}
   .mrow.win{border-left-color:var(--ok)} .mrow.loss{border-left-color:var(--bad)}
-  .mrow.yes{border-left-color:var(--bad)} .mrow.no{border-left-color:var(--ok)}
   .mrow img.hero{width:52px;height:30px;border-radius:5px;object-fit:cover;background:#0b0e12;flex:none}
   .mhero{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
   .mhero .muted,.mres .muted{font-size:11px}
   .mres{text-align:right;font-size:13px;white-space:nowrap}
-  .bar-i{height:5px;border-radius:3px;background:#0b0e12;margin-top:5px;overflow:hidden}
-  .bar-i i{display:block;height:100%;background:var(--acc)}
-  .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:20px;
-       border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle}
-  .tag.new{border-color:var(--bad);color:var(--bad)}
-  .tag.p{border-color:var(--warn);color:var(--warn)}
   .cmp{display:grid;grid-template-columns:1.6fr 1fr 1fr .8fr;gap:6px;font-size:13px;align-items:center}
   .cmp .h{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
   .cmp .n{color:#c3ccd8}
   .cmp .v{text-align:right}
-  ul.reasons{margin:6px 0 0;padding-left:18px;font-size:13px;color:#c3ccd8}
+  ul.reasons{margin:8px 0 0;padding-left:18px;font-size:13px;color:#c3ccd8}
   ul.reasons li{margin-bottom:5px}
-  details{background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:10px}
-  summary{cursor:pointer;font-size:12.5px;color:#c3ccd8}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 
   .spin{display:flex;gap:10px;align-items:center}
@@ -143,87 +134,53 @@
 (function(){
 'use strict';
 
-/* ══════════════ версия и константы ══════════════ */
 var VERSION = 'v3.1';
-
-var API  = 'https://api.opendota.com/api';
+var API = 'https://api.opendota.com/api';
 var RANK = ['—','Герольд','Страж','Рыцарь','Архонт','Легенда','Древний','Божество','Титан'];
-var CDN  = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
+var CDN = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
 
-var FETCH_LIMIT  = 200;
-var WINDOW       = 50;
+var FETCH_LIMIT = 200;
+var WINDOW = 50;
 var SHOW_MATCHES = 10;
-var MIN_WINDOW   = 25;
-var MIN_TOTAL_N  = 120;
-var HERO_TTL     = 7 * 864e5;
-var NS           = 'dota-check.v4';
-var STEAM_BASE   = '76561197960265728';
+var HERO_TTL = 7 * 864e5;
+var NS = 'dota-check.v4';
+var STEAM_BASE = '76561197960265728';
 
-var HEROES = null, STATE = null, RUNNING = false;
+var HEROES = null, LAST_DIAG = null, RUNNING = false;
 
-/* ══════════════ утилиты ══════════════ */
 function byId(id){ return document.getElementById(id); }
-
+function isArr(v){ return Object.prototype.toString.call(v) === '[object Array]'; }
 function esc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-    if(c === '&') return '&amp;';
-    if(c === '<') return '&lt;';
-    if(c === '>') return '&gt;';
-    if(c === '"') return '&quot;';
-    return '&#39;';
+    return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
   });
 }
+function cap(x, lo, hi){ return x < lo ? lo : (x > hi ? hi : x); }
 function pct(v){ return (v == null || !isFinite(v)) ? '—' : Math.round(v * 100) + '%'; }
-function cap(x, lo, hi){ if(x < lo) return lo; if(x > hi) return hi; return x; }
-function pTxt(v){
-  if(v == null) return '—';
-  if(v < 0.0001) return '< 0.0001';
-  if(v < 0.001) return '< 0.001';
-  return v.toFixed(4);
-}
-function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function pad2(n){ return n < 10 ? '0' + n : String(n); }
-
-function ncdf(z){
-  var t = 1 / (1 + 0.2316419 * Math.abs(z));
-  var d = 0.3989423 * Math.exp(-z * z / 2);
-  var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  return z > 0 ? 1 - p : p;
-}
-
-function fmtDur(s){
-  s = s || 0;
-  return Math.floor(s / 60) + ':' + pad2(s % 60);
-}
+function fmtDur(s){ s = s || 0; return Math.floor(s / 60) + ':' + pad2(s % 60); }
 function ago(ts){
   if(!ts) return '';
   var d = Math.floor(Date.now() / 1000) - ts;
   if(d < 60) return 'только что';
   if(d < 3600) return Math.floor(d / 60) + ' мин назад';
   if(d < 86400) return Math.floor(d / 3600) + ' ч назад';
-  var days = Math.floor(d / 86400);
-  if(days < 30) return days + ' дн назад';
-  return Math.floor(days / 30) + ' мес назад';
+  return Math.floor(d / 86400) + ' дн назад';
 }
-function readLS(k, fb){
-  try{ var r = window.localStorage.getItem(k); return r ? JSON.parse(r) : fb; }
-  catch(e){ return fb; }
-}
-function writeLS(k, v){
-  try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
-}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function readLS(k, fb){ try{ var r = window.localStorage.getItem(k); return r ? JSON.parse(r) : fb; }catch(e){ return fb; } }
+function writeLS(k, v){ try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
-/* ══════════════ сеть ══════════════ */
-function request(path, opts, attempt){
+function isWin(m){ return (m.player_slot < 128) === !!m.radiant_win; }
+function isTurbo(m){ return m && m.game_mode === 23; }
+
+function request(path, attempt){
   attempt = attempt || 0;
-
   if(typeof window.fetch !== 'function'){
-    return Promise.reject(new Error('Браузер не поддерживает fetch. Откройте страницу в Chrome или Safari.'));
+    return Promise.reject(new Error('Браузер не поддерживает fetch.'));
   }
-
-  var init = {method: (opts && opts.method) || 'GET', cache: 'no-store', credentials: 'omit'};
+  var init = {method: 'GET', cache: 'no-store', credentials: 'omit'};
   var ctrl = null, timer = null;
-
   if(typeof window.AbortController === 'function'){
     try{
       ctrl = new window.AbortController();
@@ -237,16 +194,12 @@ function request(path, opts, attempt){
     if(r.status === 429){
       if(attempt < 2){
         stop();
-        return sleep(1200 * (attempt + 1)).then(function(){ return request(path, opts, attempt + 1); });
+        return sleep(1200 * (attempt + 1)).then(function(){ return request(path, attempt + 1); });
       }
-      throw new Error('OpenDota ограничила частоту запросов (429). Подождите минуту и повторите.');
+      throw new Error('OpenDota ограничила частоту запросов (429).');
     }
-    if(r.status === 404){
-      throw new Error('OpenDota не нашла такие данные (404).');
-    }
-    if(!r.ok){
-      throw new Error('Сервер OpenDota ответил ошибкой ' + r.status + '. Попробуйте позже.');
-    }
+    if(r.status === 404) throw new Error('Данные не найдены (404).');
+    if(!r.ok) throw new Error('Ошибка OpenDota ' + r.status + '.');
     return r.json();
   }).then(function(v){
     stop();
@@ -254,34 +207,25 @@ function request(path, opts, attempt){
   }, function(e){
     stop();
     var name = e && e.name ? e.name : '';
-    if(name === 'AbortError'){
-      if(attempt < 1) return request(path, opts, attempt + 1);
-      throw new Error('OpenDota не ответила за 20 секунд. Проверьте соединение и повторите.');
-    }
-    if(e instanceof TypeError || name === 'TypeError'){
-      if(attempt < 1){
-        return sleep(800).then(function(){ return request(path, opts, attempt + 1); });
-      }
-      throw new Error('Нет связи с OpenDota. Проверьте интернет или отключите блокировщик рекламы для этого сайта.');
+    if(name === 'AbortError' && attempt < 1) return request(path, attempt + 1);
+    if((e instanceof TypeError || name === 'TypeError') && attempt < 1){
+      return sleep(800).then(function(){ return request(path, attempt + 1); });
     }
     throw e;
   });
 }
 
-/* ══════════════ герои ══════════════ */
 function loadHeroes(){
   if(HEROES) return Promise.resolve();
-
   var cached = readLS(NS + '.heroes', null);
   if(cached && cached.t && (Date.now() - cached.t) < HERO_TTL && cached.d){
     HEROES = cached.d;
     return Promise.resolve();
   }
-
   return request('/heroes').then(function(list){
-    var map = {}, i, h;
-    for(i = 0; i < list.length; i++){
-      h = list[i];
+    var map = {};
+    for(var i = 0; i < list.length; i++){
+      var h = list[i];
       map[h.id] = {
         name: h.localized_name || h.name,
         img: CDN + String(h.name).replace('npc_dota_hero_', '') + '.png'
@@ -291,28 +235,17 @@ function loadHeroes(){
     writeLS(NS + '.heroes', {t: Date.now(), d: map});
   });
 }
-function heroOf(id){
-  if(HEROES && HEROES[id]) return HEROES[id];
-  return {name: 'Герой ' + id, img: ''};
-}
-function isWin(m){ return (m.player_slot < 128) === !!m.radiant_win; }
-function isTurbo(m){ return m.game_mode === 23; }
-function isRanked(m){ return !isTurbo(m) && m.lobby_type === 7; }
+function heroOf(id){ return (HEROES && HEROES[id]) || {name: 'Герой ' + id, img: ''}; }
 
-/* ══════════════ SteamID без BigInt ══════════════ */
 function decSub(a, b){
   a = String(a).replace(/[^0-9]/g, '');
   b = String(b).replace(/[^0-9]/g, '');
   if(!a || !b || a.length < b.length) return null;
-
-  var A = a.split('').reverse();
-  var B = b.split('').reverse();
-  var out = [], borrow = 0, i, da, db, d;
-
-  for(i = 0; i < A.length; i++){
-    da = Number(A[i]) || 0;
-    db = i < B.length ? (Number(B[i]) || 0) : 0;
-    d = da - db - borrow;
+  var A = a.split('').reverse(), B = b.split('').reverse(), out = [], borrow = 0;
+  for(var i = 0; i < A.length; i++){
+    var da = Number(A[i]) || 0;
+    var db = i < B.length ? (Number(B[i]) || 0) : 0;
+    var d = da - db - borrow;
     if(d < 0){ d += 10; borrow = 1; } else { borrow = 0; }
     out.push(d);
   }
@@ -326,62 +259,187 @@ function steam64ToId(s){
   var r = decSub(v, STEAM_BASE);
   if(!r || r.length > 10) return null;
   var n = Number(r);
-  if(!isFinite(n) || n < 0 || n > 4294967295) return null;
-  return n;
+  return (isFinite(n) && n >= 0 && n <= 4294967295) ? n : null;
 }
-
-/* ══════════════ разбор ввода ══════════════ */
 function needId(v){
-  if(v == null || !isFinite(v) || v < 0){
-    throw new Error('Не удалось определить Steam ID. Вставьте ссылку на профиль или SteamID64.');
-  }
+  if(v == null || !isFinite(v) || v < 0) throw new Error('Не удалось определить Steam ID.');
   return v;
 }
 function searchByName(name){
   return request('/search?q=' + encodeURIComponent(name)).then(function(list){
-    if(!list || !list.length){
-      throw new Error('По запросу «' + name + '» игрок не найден. Вставьте ссылку на профиль или SteamID64.');
-    }
-    var first = list[0];
-    var note = list.length > 1
-      ? 'Поиск по нику дал ' + list.length + ' профилей — взят самый вероятный: ' +
-        (first.personaname || '—') + '. Если это не он, вставьте прямую ссылку на профиль.'
-      : null;
-    return {id: first.account_id, note: note};
+    if(!list || !list.length) throw new Error('Игрок «' + name + '» не найден.');
+    return {id: list[0].account_id};
   });
 }
 function resolveAccount(raw){
   var s = String(raw == null ? '' : raw).replace(/^\s+|\s+$/g, '');
   if(!s) return Promise.reject(new Error('Пустой запрос'));
-
   var m = s.match(/profiles\/(\d{17})/);
   if(m) return Promise.resolve({id: needId(steam64ToId(m[1]))});
-
   m = s.match(/\[U:1:(\d+)\]/i);
   if(m) return Promise.resolve({id: needId(Number(m[1]))});
-
   m = s.match(/^STEAM_[0-5]:([01]):(\d+)$/i);
   if(m) return Promise.resolve({id: needId(Number(m[2]) * 2 + Number(m[1]))});
-
   if(/^\d{17}$/.test(s)) return Promise.resolve({id: needId(steam64ToId(s))});
   if(/^\d{1,10}$/.test(s)) return Promise.resolve({id: Number(s)});
-
   m = s.match(/(?:\/id\/|\/profiles\/)([^\/?#]+)/);
   if(m) return searchByName(decodeURIComponent(m[1]));
-
   return searchByName(s);
 }
 
-/* ══════════════ /totals: массив → карта ══════════════ */
-function totalsMap(t){
-  if(!t) return null;
-  if(!Array.isArray_(t)) return t;
-  var m = {}, i, x, key = 0;
-  for(i = 0; i < t.length; i++){
-    x = t[i];
-    if(x && x.field){ m[x.field] = {n: x.n || 0, sum: x.sum || 0}; key++; }
-  }
-  return key ? m : null;
+function getHistory(){ return readLS(NS + '.history', []); }
+function saveHistory(id, name){
+  var list = getHistory().filter(function(x){ return x.id !== id; });
+  list.unshift({id: id, name: name || ('ID ' + id), t: Math.floor(Date.now() / 1000)});
+  list = list.slice(0, 6);
+  writeLS(NS + '.history', list);
+  renderChips();
 }
-function Array.isArray_(v){ return Object.prototype.toString.call(v) === '[object Array]'; }
-</script>
+function renderChips(){
+  var box = byId('chips');
+  if(!box) return;
+  var list = getHistory();
+  if(!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<span class="chip-h">История:</span>' + list.map(function(x){
+    return '<button class="chip" type="button" data-id="' + x.id + '" onclick="window.__dcPick(' + x.id + ')">' + esc(x.name) + '</button>';
+  }).join('');
+}
+window.__dcPick = function(id){
+  byId('q').value = String(id);
+  window.__dcRun();
+};
+
+function avgKda(arr){
+  if(!arr.length) return null;
+  var sum = 0;
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    sum += ((m.kills || 0) + (m.assists || 0)) / Math.max(1, m.deaths || 0);
+  }
+  return sum / arr.length;
+}
+function wrOf(arr){
+  if(!arr.length) return null;
+  var w = 0;
+  for(var i = 0; i < arr.length; i++) if(isWin(arr[i])) w++;
+  return w / arr.length;
+}
+
+function renderReport(accId, player, matches){
+  var pool = matches.filter(function(m){ return !isTurbo(m); });
+  var base = pool.length ? pool : matches;
+  var recent = base.slice(0, WINDOW);
+  var older = base.slice(WINDOW);
+
+  var p = (player && player.profile) || {};
+  var name = p.personaname || ('ID ' + accId);
+  saveHistory(accId, name);
+
+  var tier = player && player.rank_tier ? String(player.rank_tier) : '';
+  var rankTxt = tier ? (RANK[Number(tier[0])] || '—') + (tier[1] ? ' ★' + tier[1] : '') : '—';
+
+  var wrR = wrOf(recent), wrO = wrOf(older);
+  var kdaR = avgKda(recent), kdaO = avgKda(older);
+  var wrDelta = (wrR != null && wrO != null) ? (wrR - wrO) : null;
+
+  var score = 0, reasons = [];
+  if(wrDelta != null){
+    var sWr = cap(wrDelta * 250, -30, 50);
+    score += sWr;
+    if(Math.abs(wrDelta) >= 0.08){
+      reasons.push('Винрейт в окне ' + recent.length + ' матчей (' + pct(wrR) + ') заметно отличается от истории (' + pct(wrO) + ').');
+    }
+  }
+  if(kdaR != null && kdaO != null && kdaO > 0){
+    var kRatio = (kdaR - kdaO) / kdaO;
+    if(Math.abs(kRatio) >= 0.25){
+      score += cap(kRatio * 60, -15, 25);
+      reasons.push('KDA сдвинулся с ' + kdaO.toFixed(2) + ' до ' + kdaR.toFixed(2) + '.');
+    }
+  }
+  if(matches.length < 30){
+    score += 10;
+    reasons.push('Мало открытых матчей в выборке (' + matches.length + ').');
+  }
+  score = Math.round(cap(score, 0, 100));
+
+  var cls = score >= 60 ? 'bad' : (score >= 30 ? 'warn' : 'ok');
+  var verdict = score >= 60
+    ? 'Сильное отклонение от истории аккаунта.'
+    : (score >= 30 ? 'Умеренные отличия — стоит глянуть героев и KDA.' : 'Профиль в пределах нормы.');
+
+  var rows = recent.slice(0, SHOW_MATCHES).map(function(m){
+    var h = heroOf(m.hero_id), win = isWin(m);
+    var kda = ((m.kills || 0) + (m.assists || 0)) / Math.max(1, m.deaths || 0);
+    return '<div class="mrow ' + (win ? 'win' : 'loss') + '">' +
+      (h.img ? '<img class="hero" src="' + esc(h.img) + '" alt="">' : '') +
+      '<div class="mhero">' + esc(h.name) + '<div class="muted">' + (m.kills || 0) + '/' + (m.deaths || 0) + '/' + (m.assists || 0) + ' · ' + fmtDur(m.duration) + '</div></div>' +
+      '<div class="mres">' + (win ? 'Победа' : 'Поражение') + '<div class="muted">KDA ' + kda.toFixed(2) + (m.start_time ? ' · ' + ago(m.start_time) : '') + '</div></div>' +
+    '</div>';
+  }).join('');
+
+  byId('out').innerHTML =
+    '<div class="card"><div class="player">' +
+      (p.avatarfull ? '<img src="' + esc(p.avatarfull) + '" alt="">' : '') +
+      '<div class="pinfo"><div class="name">' + esc(name) + '</div>' +
+      '<div class="muted">Ранг: ' + esc(rankTxt) + ' · ID ' + accId + '</div></div>' +
+    '</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + pct(wrR) + '</b><span>WR (' + recent.length + ' матчей)</span></div>' +
+      '<div class="stat"><b>' + pct(wrO) + '</b><span>WR (история ' + older.length + ')</span></div>' +
+      '<div class="stat"><b class="' + (wrDelta > 0 ? 'up' : wrDelta < 0 ? 'down' : '') + '">' + (wrDelta == null ? '—' : (wrDelta >= 0 ? '+' : '') + Math.round(wrDelta * 100) + '%') + '</b><span>Дельта WR</span></div>' +
+      '<div class="stat"><b>' + (kdaR == null ? '—' : kdaR.toFixed(2)) + '</b><span>KDA окна</span></div>' +
+    '</div></div>' +
+
+    '<div class="card"><h2>Оценка аномалий</h2>' +
+      '<div class="verdict ' + cls + '">' + esc(verdict) + '</div>' +
+      '<div class="scoreline"><div class="score ' + cls + '">' + score + '<span>/100</span></div>' +
+      '<div class="cmp" style="flex:1">' +
+        '<div class="h">Метрика</div><div class="h" style="text-align:right">Окно</div><div class="h" style="text-align:right">База</div><div class="h" style="text-align:right">Δ</div>' +
+        '<div class="n">Винрейт</div><div class="v">' + pct(wrR) + '</div><div class="v">' + pct(wrO) + '</div><div class="v">' + (wrDelta == null ? '—' : (wrDelta >= 0 ? '+' : '') + Math.round(wrDelta * 100) + '%') + '</div>' +
+        '<div class="n">KDA</div><div class="v">' + (kdaR == null ? '—' : kdaR.toFixed(2)) + '</div><div class="v">' + (kdaO == null ? '—' : kdaO.toFixed(2)) + '</div><div class="v">' + ((kdaR != null && kdaO != null) ? ((kdaR - kdaO >= 0 ? '+' : '') + (kdaR - kdaO).toFixed(2)) : '—') + '</div>' +
+      '</div></div>' +
+      (reasons.length ? '<ul class="reasons">' + reasons.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '') +
+    '</div>' +
+
+    '<div class="card"><h2>Последние матчи (без Turbo)</h2><div class="list">' + (rows || '<div class="muted">Нет матчей</div>') + '</div></div>';
+}
+
+window.__dcRun = function(){
+  if(RUNNING) return;
+  var q = (byId('q').value || '').trim();
+  if(!q) return;
+  RUNNING = true;
+  var btn = byId('go');
+  if(btn) btn.disabled = true;
+  byId('out').innerHTML = '<div class="card"><div class="spin"><i></i><span>Загружаю профиль и матчи…</span></div></div>';
+
+  loadHeroes()
+    .then(function(){ return resolveAccount(q); })
+    .then(function(acc){
+      return Promise.all([
+        request('/players/' + acc.id),
+        request('/matches/' + acc.id + '?limit=' + FETCH_LIMIT)
+      ]).then(function(res){
+        var matches = isArr(res[1]) ? res[1] : [];
+        LAST_DIAG = {id: acc.id, matches: matches.length, ok: true, ts: Math.floor(Date.now() / 1000)};
+        renderReport(acc.id, res[0], matches);
+      });
+    })
+    .catch(function(e){
+      var msg = (e && e.message) ? e.message : String(e);
+      LAST_DIAG = {error: msg, ok: false, ts: Math.floor(Date.now() / 1000)};
+      byId('out').innerHTML = '<div class="card err"><b>Ошибка:</b> ' + esc(msg) + '</div>';
+    })
+    .then(function(){
+      RUNNING = false;
+      if(btn) btn.disabled = false;
+    }, function(){
+      RUNNING = false;
+      if(btn) btn.disabled = false;
+    });
+};
+
+window.__dcDiag = function(){
+  byId('diag').innerHTML = '<div class="card muted">' +
+    esc(VERSION + ' · heroes=' + (HEROES ? Object.keys(HEROES).length : 0) + ' · last=' + JSON.stringify(LA
