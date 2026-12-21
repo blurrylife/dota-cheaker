@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dota 2 · Чекер профиля</title>
+<style>
+  :root{
+    --bg:#0f1216;--card:#171c22;--card2:#1e242c;--line:#2a323c;
+    --txt:#e8edf3;--muted:#8b98a8;--acc:#3a76d8;--ok:#3fbf6a;--warn:#e0a63f;--bad:#e04b4b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+  .wrap{max-width:820px;margin:0 auto;padding:16px 14px 48px}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+  .row{display:flex;gap:8px}
+  input{flex:1;min-width:0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+        background:var(--card2);color:var(--txt);font-size:15px}
+  input:focus{outline:none;border-color:var(--acc)}
+  button{padding:12px 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;
+         font-weight:600;font-size:15px;cursor:pointer}
+  button:disabled{opacity:.55}
+  button.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt);
+               font-weight:500;font-size:13px;padding:8px 12px}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+           margin:0 0 10px;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .player{display:flex;gap:12px;align-items:center}
+  .player img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--card2)}
+  .name{font-size:17px;font-weight:700;line-height:1.2}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .stat{background:var(--card2);border-radius:10px;padding:8px 10px}
+  .stat b{display:block;font-size:16px}
+  .stat span{font-size:11px;color:var(--muted)}
+  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gauge{background:var(--card2);border-radius:12px;padding:10px 12px}
+  .gauge .gl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .gauge .gv{font-size:27px;font-weight:800;line-height:1.1}
+  .gauge .gv span{font-size:13px;color:var(--muted);font-weight:500}
+  .gauge .gt{font-size:12px;color:#c3ccd8;margin-top:2px}
+  .gauge.ok .gv{color:var(--ok)} .gauge.warn .gv{color:var(--warn)} .gauge.bad .gv{color:var(--bad)}
+  .verdict{border-left:3px solid var(--line);padding-left:10px;margin-bottom:10px;font-size:14px}
+  .verdict.ok{border-color:var(--ok)} .verdict.warn{border-color:var(--warn)} .verdict.bad{border-color:var(--bad)}
+  ul.reasons{margin:6px 0 0;padding-left:18px;font-size:13px;color:#c3ccd8}
+  ul.reasons li{margin-bottom:5px}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .mrow{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:10px;
+        padding:7px 9px;border-left:3px solid var(--line)}
+  .mrow.win{border-left-color:var(--ok)} .mrow.loss{border-left-color:var(--bad)}
+  .mrow.party{border-left-color:var(--warn)}
+  .mrow img.hero{width:52px;height:30px;border-radius:5px;object-fit:cover;background:#0b0e12;flex:none}
+  .mrow img.ava{width:32px;height:32px;border-radius:8px;object-fit:cover;background:#0b0e12;flex:none}
+  .mhero{flex:1;min-width:0;font-size:14px}
+  .mhero .muted,.mres .muted{font-size:11px}
+  .mres{text-align:right;font-size:13px;white-space:nowrap}
+  .bar{height:5px;border-radius:3px;background:#0b0e12;margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--acc)}
+  .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:20px;
+       border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle}
+  .tag.p{border-color:var(--warn);color:var(--warn)}
+  details{background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:10px}
+  summary{cursor:pointer;font-size:12.5px;color:#c3ccd8}
+  .err{border-color:var(--bad)}
+  @media(max-width:460px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Dota 2 — чек профиля</h1>
+  <div class="sub">Steam ID, ссылка на Steam или ник · данные OpenDota</div>
+
+  <div class="row">
+    <input id="q" placeholder="76561198… / 208837089 / steamcommunity.com/id/nick" autocomplete="off">
+    <button id="go">Проверить</button>
+  </div>
+  <div class="hint">Enter — проверить. Работает по account_id, SteamID64 и короткому нику.</div>
+
+  <div id="out"></div>
+  <div class="hint" style="margin-top:18px">Источник: OpenDota API. Профиль должен быть открыт в Dota 2.</div>
+</div>
+
+<script>
+const API  = 'https://api.opendota.com/api';
+const RANK = ['—','Герольд','Страж','Рыцарь','Архонт','Легенда','Древний','Божество','Титан'];
+const CDN  = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
+
+const FETCH_LIMIT  = 50;   // окно анализа
+const POOL_WINDOW  = 30;   // окно для топ-5 героев
+const SHOW_MATCHES = 10;   // матчей списком
+
+let HEROES = null, LAST_ID = null;
+
+const $   = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => Math.round((v || 0) * 100) + '%';
+const avg = (a, f) => a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : 0;
+const cap = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+async function api(path, opts){
+  const r = await fetch(API + path, opts || {});
+  if(!r.ok) throw new Error('HTTP ' + r.status + ' · ' + path);
+  return r.json();
+}
+
+async function loadHeroes(){
+  if(HEROES) return;
+  const list = await api('/heroes');
+  HEROES = {};
+  for(const h of list){
+    HEROES[h.id] = {
+      name: h.localized_name || h.name,
+      img: CDN + String(h.name).replace('npc_dota_hero_','') + '.png'
+    };
+  }
+}
+
+const heroOf = id => HEROES[id] || {name:'Неизвестный герой', img:''};
+const isWin  = m => (m.player_slot < 128) === !!m.radiant_win;
+
+function fmtDur(s){ s = s || 0; return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function ago(ts){
+  if(!ts) return '';
+  const d = Math.floor(Date.now()/1000) - ts;
+  if(d < 60) return 'только что';
+  if(d < 3600) return Math.floor(d/60) + ' мин назад';
+  if(d < 86400) return Math.floor(d/3600) + ' ч назад';
+  const days = Math.floor(d/86400);
+  if(days < 30) return days + ' дн назад';
+  return Math.floor(days/30) + ' мес назад';
+}
+function fmtDate(ts){
+  if(!ts) return '';
+  const d = new Date(ts*1000);
+  return d.toLocaleDateString('ru-RU', {day:'2-digit', month:'short', year:'2-digit'});
+}
+
+/* ---------- ввод ---------- */
+function steam64ToId(s){ return Number(s) - 76561197960265728; }
+
+async function searchByName(name){
+  const res = await api('/search?q=' + encodeURIComponent(name));
+  if(Array.isArray(res) && res.length) return res[0].account_id;
+  return null;
+}
+
+async function resolveAccount(raw){
+  const s = raw.trim();
+  let m;
+  if((m = s.match(/profiles\/(\d{17})/)))          return steam64ToId(m[1]);
+  if(/^\d{17}$/.test(s))                           return steam64ToId(s);
+  if((m = s.match(/^STEAM_[0-5]:([01]):(\d+)$/i))) return Number(m[2])*2 + Number(m[1]);
+  if(/^\d{1,10}$/.test(s))                         return Number(s);
+  if((m = s.match(/id\/([^\/?#]+)/)))              return searchByName(decodeURIComponent(m[1]));
+  if(/^\d+$/.test(s))                              return Number(s);
+  return searchByName(s);
+}
+
+/* ---------- пул героев ---------- */
+function pool(ms){
+  const map = new Map();
+  for(const m of ms){
+    if(!map.has(m.hero_id))
+      map.set(m.hero_id, {hero_id:m.hero_id, games:0, wins:0, k:0, d:0, a:0, gpm:0});
+    const e = map.get(m.hero_id);
+    e.games++;
+    if(isWin(m)) e.wins++;
+    e.k += m.kills||0; e.d += m.deaths||0; e.a += m.assists||0;
+    e.gpm += m.gold_per_min||0;
+  }
+  return [...map.values()].map(e => ({
+    hero_id:e.hero_id, games:e.games, wins:e.wins,
+    wr:e.games ? e.wins/e.games : 0,
+    kda:(e.k+e.a)/Math.max(1,e.d),
+    gpm:e.gpm/e.games
+  })).sort((x,y) => y.games - x.games || y.wr - x.wr);
+}
+
+/* ---------- норма по медалям ---------- */
+const BASE_RANK = {
+  0:{gpm:320,xpm:370,kda:2.2,deaths:8.8,lh:100,hd:320},
+  1:{gpm:300,xpm:350,kda:2.0,deaths:9.0,lh: 90,hd:300},
+  2:{gpm:340,xpm:390,kda:2.2,deaths:8.6,lh:105,hd:340},
+  3:{gpm:380,xpm:430,kda:2.5,deaths:8.2,lh:120,hd:390},
+  4:{gpm:420,xpm:480,kda:2.8,deaths:7.8,lh:140,hd:440},
+  5:{gpm:460,xpm:530,kda:3.1,deaths:7.4,lh:160,hd:500},
+  6:{gpm:500,xpm:580,kda:3.4,deaths:7.0,lh:180,hd:560},
+  7:{gpm:550,xpm:640,kda:3.8,deaths:6.6,lh:205,hd:630},
+  8:{gpm:600,xpm:700,kda:4.2,deaths:6.2,lh:230,hd:700}
+};
+
+function statsOf(ms){
+  return {
+    n:      ms.length,
+    kda:    avg(ms, m => (m.kills + m.assists) / Math.max(1, m.deaths)),
+    gpm:    avg(ms, m => m.gold_per_min || 0),
+    xpm:    avg(ms, m => m.xp_per_min || 0),
+    deaths: avg(ms, m => m.deaths || 0),
+    hd:     avg(ms, m => (m.hero_damage || 0) / ((m.duration || 1) / 60)),
+    wr:     ms.length ? ms.filter(isWin).length / ms.length : 0
+  };
+}
+
+/* ---------- пати ---------- */
+function partyStats(ms){
+  const known = ms.filter(m => m.party_size != null);
+  const party = known.filter(m => m.party_size > 1);
+  const solo  = known.filter(m => m.party_size <= 1);
+  const win = a => a.length ? a.filter(isWin).length / a.length : null;
+  const sizes = {};
+  party.forEach(m => sizes[m.party_size] = (sizes[m.party_size]||0) + 1);
+  return {
+    known: known.length,
+    unknown: ms.length - known.length,
+    partyN: party.length,
+    soloN: solo.length,
+    partyWr: win(party),
+    soloWr: win(solo),
+    share: known.length ? party.length / known.length : null,
+    sizes
+  };
+}
+
+/* ---------- оценка 1: смурф (скилл против медали) ---------- */
+function smurfScore(p, ms, wl){
+  const r = {score:0, cls:'ok', label:'', why:[], whyOk:[], rows:[], index:1, n:ms.length};
+  if(!ms.length) return r;
+
+  const tier = cap(Math.floor((p.rank_tier||0)/10), 0, 8);
+  const base = BASE_RANK[tier];
+  const rankKnown = tier >= 1;
+  const s0 = statsOf(ms);
+  const lh = avg(ms, m => m.last_hits || 0);
+
+  const rG = cap(s0.gpm / base.gpm, 0.5, 1.8);
+  const rX = cap(s0.xpm / base.xpm, 0.5, 1.8);
+  const rK = cap(s0.kda / base.kda, 0.5, 1.8);
+  const rD = cap(base.deaths / Math.max(1, s0.deaths), 0.5, 1.8);
+  const rH = cap(s0.hd / base.hd, 0.5, 1.8);
+  const rL = cap(lh / base.lh, 0.5, 1.8);
+  const S = rG*0.25 + rX*0.20 + rK*0.20 + rD*0.15 + rH*0.12 + rL*0.08;
+  r.index = S;
+  r.rows = [
+    {name:'GPM · фарм',         actual:Math.round(s0.gpm),  base:Math.round(base.gpm),   r:rG},
+    {name:'XPM · опыт',         actual:Math.round(s0.xpm),  base:Math.round(base.xpm),   r:rX},
+    {name:'KDA',                actual:s0.kda.toFixed(2),   base:base.kda.toFixed(2),    r:rK},
+    {name:'Смертей за игру',    actual:s0.deaths.toFixed(1),base:base.deaths.toFixed(1), r:rD},
+    {name:'Урон по героям/мин', actual:Math.round(s0.hd),   base:Math.round(base.hd),    r:rH},
+    {name:'Ластхиты',           actual:Math.round(lh),      base:Math.round(base.lh),    r:rL}
+  ];
+
+  let s = 0;
+
+  if(rankKnown){
+    if(S >= 1.45){ s += 40; r.why.push('Показатели в ' + S.toFixed(2) + '× выше нормы для медали «' + RANK[tier] + '»'); }
+    else if(S >= 1.30){ s += 30; r.why.push('Показатели заметно выше нормы для медали «' + RANK[tier] + '» (' + S.toFixed(2) + '×)'); }
+    else if(S >= 1.18){ s += 20; r.why.push('Показатели выше среднего для медали «' + RANK[tier] + '» (' + S.toFixed(2) + '×)'); }
+    else if(S >= 1.08){ s += 10; r.why.push('Показатели немного выше нормы для медали «' + RANK[tier] + '»'); }
+    if(S < 0.95){ s -= 8; r.whyOk.push('Показатели на уровне или ниже среднего для «' + RANK[tier] + '»'); }
+  } else {
+    r.whyOk.push('Ранг не откалиброван — сравнение с нормой медали невозможно');
+  }
+
+  /* индивидуальный скачок внутри окна */
+  if(ms.length >= 20){
+    const mid = Math.floor(ms.length/2);
+    const rec = statsOf(ms.slice(0, mid)), old = statsOf(ms.slice(mid));
+    const dK = old.kda > 0 ? (rec.kda - old.kda) / old.kda : 0;
+    const dG = old.gpm > 0 ? (rec.gpm - old.gpm) / old.gpm : 0;
+    if((dK >= 0.40 && dG >= 0.08) || dK >= 0.60){
+      s += dK >= 0.80 ? 18 : 12;
+      r.why.push('Резкий рост индивидуальных показателей: KDA ' + old.kda.toFixed(1) + ' → ' + rec.kda.toFixed(1) +
+                 ', GPM ' + Math.round(old.gpm) + ' → ' + Math.round(rec.gpm));
+    }
+  }
+
+  /* узкий пул */
+  if(ms.length >= 15){
+    const c = {};
+    ms.forEach(m => c[m.hero_id] = (c[m.hero_id]||0) + 1);
+    const share = Math.max.apply(null, Object.values(c)) / ms.length;
+    if(share >= 0.5){ s += 8; r.why.push('Узкий пул: ' + pct(share) + ' игр на одном герое'); }
+  }
+
+  /* объём против ранга */
+  const total = (wl.win||0) + (wl.lose||0);
+  if(total){
+    if(total < 200 && tier >= 6 && S >= 1.10){ s += 22; r.why.push('Всего ≈' + total + ' матчей при медали «' + RANK[tier] + '»'); }
+    else if(total < 500 && tier >= 5 && S >= 1.20){ s += 14; r.why.push('≈' + total + ' матчей при медали «' + RANK[tier] + '» и высоком индексе силы'); }
+    else if(total < 120 && tier >= 4){ s += 10; r.why.push('Мало матчей в базе (≈' + total + ') при медали «' + RANK[tier] + '»'); }
+    if(total >= 2000){ s -= 6; r.whyOk.push('Старый аккаунт: ≈' + total + ' матчей в базе'); }
+  } else {
+    r.whyOk.push('Суммарной статистики нет — новый или закрытый профиль');
+  }
+
+  if(ms.length < 10){
+    r.whyOk.push('Всего ' + ms.length + ' матчей в окне — оценка очень грубая');
+    s = Math.min(s, 45);
+  }
+
+  r.score = Math.round(cap(s, 0, 100));
+  if(r.score >= 60){ r.cls = 'bad';  r.label = 'Похоже на смурфа'; }
+  else if(r.score >= 30){ r.cls = 'warn'; r.label = 'Есть признаки смурфа'; }
+  else { r.cls = 'ok'; r.label = 'Обычный скилл для ранга'; }
+  return r;
+}
+
+/* ---------- оценка 2: буст / пати-абуз ---------- */
+function boostScore(p, ms, wl, peers, ps){
+  const r = {score:0, cls:'ok', label:'', why:[], whyOk:[], rows:[], n:ms.length};
+  if(!ms.length) return r;
+
+  const n = ms.length;
+  const wr = ms.filter(isWin).length / n;
+  const tier = cap(Math.floor((p.rank_tier||0)/10), 0, 8);
+  let s = 0;
+
+  /* 1. винрейт — главный вес */
+  if(n >= 20){
+    if(wr >= 0.75){ s += 55; r.why.push('Винрейт ' + pct(wr) + ' за ' + n + ' матчей — на такой дистанции почти не бывает органически'); }
+    else if(wr >= 0.65){ s += 42; r.why.push('Винрейт ' + pct(wr) + ' за ' + n + ' матчей'); }
+    else if(wr >= 0.58){ s += 25; r.why.push('Винрейт ' + pct(wr) + ' за ' + n + ' матчей — выше нормы'); }
+    else if(wr >= 0.52){ s += 10; r.why.push('Винрейт ' + pct(wr) + ' за ' + n + ' матчей — слегка выше 50%'); }
+    else if(wr <= 0.45){ s -= 8; r.whyOk.push('Винрейт ' + pct(wr) + ' — ниже 50%, выигрывать не помогает никто'); }
+  } else {
+    r.whyOk.push('Меньше 20 матчей — винрейт как сигнал не считаю');
+  }
+
+  /* 2. доля пати */
+  if(ps.share != null && ps.known >= 10){
+    if(ps.share >= 0.8){ s += 22; r.why.push(pct(ps.share) + ' матчей сыграно в пати (' + ps.partyN + ' из ' + ps.known + ')'); }
+    else if(ps.share >= 0.5){ s += 14; r.why.push(pct(ps.share) + ' матчей в пати (' + ps.partyN + ' из ' + ps.known + ')'); }
+    else if(ps.share >= 0.3){ s += 7; r.why.push(pct(ps.share) + ' матчей в пати'); }
+    else if(ps.share <= 0.1){ s -= 6; r.whyOk.push('Играет почти всегда соло — пати-абуз маловероятен'); }
+  } else if(ps.unknown >= 10){
+    r.whyOk.push('OpenDota не отдал данные о пати для ' + ps.unknown + ' матчей — проверь блок напарников ниже');
+  }
+
+  /* 3. пати выигрывает заметно больше соло */
+  if(ps.partyN >= 8 && ps.soloN >= 5 && ps.partyWr != null && ps.soloWr != null){
+    const d = ps.partyWr - ps.soloWr;
+    if(d >= 0.25){ s += 12; r.why.push('В пати винрейт ' + pct(ps.partyWr) + ', соло ' + pct(ps.soloWr) + ' — разница ' + Math.round(d*100) + ' п.п.'); }
+    else if(d <= -0.2){ s -= 5; r.whyOk.push('В пати результат хуже, чем соло'); }
+  }
+
+  /* 4. постоянный напарник */
+  if(peers && peers.length){
+    const top = peers[0];
+    const g = top.with_games || 0, w = top.with_win || 0;
+    if(g >= 8){
+      const pwr = w / g;
+      if(pwr >= 0.7 && g >= 10){ s += 15; r.why.push('Постоянный напарник: ' + g + ' игр вместе, винрейт вдвоём ' + pct(pwr)); }
+      else if(pwr >= 0.6){ s += 9; r.why.push('Часто играет в пати: ' + g + ' игр с одним напарником, винрейт ' + pct(pwr)); }
+      else if(pwr < 0.5){ s -= 4; r.whyOk.push('С частым напарником винрейт вдвоём всего ' + pct(pwr)); }
+    }
+  }
+
+  /* 5. скачок винрейта внутри окна */
+  if(n >= 20){
+    const mid = Math.floor(n/2);
+    const recWr = ms.slice(0, mid).filter(isWin).length / mid;
+    const oldWr = ms.slice(mid).filter(isWin).length / (n - mid);
+    const dW = recWr - oldWr;
+    if(dW >= 0.35){ s += 15; r.why.push('Винрейт скакнул внутри окна: ' + pct(oldWr) + ' → ' + pct(recWr) + ' (разница ' + Math.round(dW*100) + ' п.п.)'); }
+    else if(dW >= 0.2){ s += 9; r.why.push('Винрейт вырос внутри окна: ' + pct(oldWr) + ' → ' + pct(recWr)); }
+    if(dW <= -0.3){ s -= 6; r.whyOk.push('Винрейт наоборот упал внутри окна: ' + pct(oldWr) + ' → ' + pct(recWr)); }
+  }
+
+  /* 6. серия */
+  let streak = 0, firstWin = n ? isWin(ms[0]) : false;
+  if(n){ for(const m of ms){ if(isWin(m) === firstWin) streak++; else break; } }
+  if(firstWin && streak >= 6){ s += 8; r.why.push(streak + ' побед подряд прямо сейчас'); }
+
+  r.rows = [
+    {name:'Винрейт окна',   actual:pct(wr),  note:n + ' матчей'},
+    {name:'Игр в пати',     actual:ps.share != null ? pct(ps.share) : '—',
+                            note:ps.known ? ps.partyN + ' из ' + ps.known : 'нет данных'},
+    {name:'Винрейт в пати', actual:ps.partyWr != null ? pct(ps.partyWr) : '—', note:ps.partyN + ' игр'},
+    {name:'Винрейт соло',   actual:ps.soloWr  != null ? pct(ps.soloWr)  : '—', note:ps.soloN + ' игр'},
+    {name:'Серия',          actual:streak + (firstWin ? 'W' : 'L'), note:'подряд'},
+    {name:'Топ-напарник',   actual:peers && peers[0] ? (peers[0].with_games||0) + ' игр' : '—',
+                            note:peers && peers[0] ? 'винрейт ' + pct((peers[0].with_win||0)/Math.max(1,peers[0].with_games||1)) : ''}
+  ];
+
+  /* особый вывод для связки «винрейт + пати» */
+  r.score = Math.round(cap(s, 0, 100));
+  if(r.score >= 60){ r.cls = 'bad';  r.label = 'Похоже на буст аккаунта'; }
+  else if(r.score >= 30){ r.cls = 'warn'; r.label = 'Подозрительно: возможен буст'; }
+  else { r.cls = 'ok'; r.label = 'Признаков буста нет'; }
+  return r;
+}
+
+/* ---------- рендер ---------- */
+function matchRow(m){
+  const h = heroOf(m.hero_id);
+  const win = isWin(m);
+  const party = (m.party_size || 0) > 1;
+  const tag = (m.game_mode === 23 ? '<span class="tag">turbo</span>' : '')
+            + (m.lobby_type === 7 ? '<span class="tag">ranked</span>' : '')
+            + (party ? '<span class="tag p">пати ' + m.party_size + '</span>' : '');
+  return '<div class="mrow ' + (win?'win':'loss') + '">' +
+    (h.img ? '<img class="hero" src="' + h.img + '" alt="">' : '') +
+    '<div class="mhero">' + esc(h.name) + tag +
+      '<div class="muted">' + m.kills + '/' + m.deaths + '/' + m.assists +
+      ' · ' + Math.round(m.gold_per_min||0) + ' GPM</div></div>' +
+    '<div class="mres">' + (win?'Победа':'Поражение') +
+      '<div class="muted">' + fmtDur(m.duration) + ' · ' + ago(m.start_time) + '</div></div>' +
+  '</div>';
+}
+
+function heroRow(h){
+  const hero = heroOf(h.hero_id);
+  const wr = h.games ? Math.round(h.win/h.games*100) : 0;
+  return '<div class="mrow">' +
+    (hero.img ? '<img class="hero" src="' + hero.img + '" alt="">' : '') +
+    '<div class="mhero">' + esc(hero.name) +
+      '<div class="muted">' + h.games + ' игр · ' + h.win + ' побед</div></div>' +
+    '<div class="mres">' + wr + '%<div class="muted">винрейт</div></div>' +
+  '</div>';
+}
+
+function recentPoolCard(recent){
+  const n = recent.length;
+  const top = pool(recent).slice(0, 5);
+  const head = '<div class="card"><h2>Топ-5 героев · последние ' + n + ' игр</h2>';
+  if(!n) return head + '<div class="muted">Нет данных</div></div>';
+
+  const rows = top.map(h => {
+    const hero  = heroOf(h.hero_id);
+    const share = h.games / n;
+    const wr    = Math.round(h.wr * 100);
+    const col   = wr >= 55 ? 'var(--ok)' : wr < 45 ? 'var(--bad)' : 'var(--acc)';
+    return '<div class="mrow">' +
+      (hero.img ? '<img class="hero" src="' + hero.img + '" alt="">' : '') +
+      '<div class="mhero">' + esc(hero.name) +
+        '<div class="bar"><i style="width:' + Math.round(share*100) + '%;background:' + col + '"></i></div>' +
+        '<div class="muted">' + h.games + ' из ' + n + ' · ' + Math.round(share*100) +
+        '% пиков · KDA ' + h.kda.toFixed(1) + '</div></div>' +
+      '<div class="mres">' + wr + '%<div class="muted">винрейт</div></div>' +
+    '</div>';
+  }).join('');
+
+  return head + '<div class="list">' + rows + '</div>' +
+    '<div class="hint">Частота пика — доля матчей окна с этим героем. Полоса по винрейту: зелёная ≥55%, красная ≤45%.</div></div>';
+}
+
+function gauge(o, title){
+  return '<div class="gauge ' + o.cls + '">' +
+    '<div class="gl">' + title + '</div>' +
+    '<div class="gv">' + o.score + '<span>/100</span></div>' +
+    '<div class="gt">' + esc(o.label) + '</div>' +
+  '</div>';
+}
+
+function reasons(o){
+  return '<ul class="reasons">' +
+    (o.why.length ? o.why.map(w => '<li>' + esc(w) + '</li>').join('')
+                  : '<li>Признаков не найдено</li>') + '</ul>';
+}
+
+function verdictOf(sm, bo){
+  if(bo.score >= 60 && sm.score < 60) return {cls:'bad',  text:'Скорее буст: аккаунт выигрывает за счёт постоянной игры в пати с сильным напарником, а не за счёт индивидуального скилла.'};
+  if(sm.score >= 60 && bo.score < 60) return {cls:'bad',  text:'Скорее смурф: индивидуальные показатели сильно выше нормы для его медали.'};
+  if(sm.score >= 60 && bo.score >= 60) return {cls:'bad',  text:'И смурф, и буст одновременно: и показатели не для этого ранга, и винрейт держится на пати.'};
+  if(sm.score >= 30 || bo.score >= 30) return {cls:'warn', text:'Есть отдельные подозрительные признаки, но картина не однозначная.'};
+  return {cls:'ok', text:'Ни смурфа, ни буста по этим данным не видно.'};
+}
+
+function render(p, recent, wl, heroes, peers, ids){
+  const prof = p.profile || {};
+  const tier = Math.floor((p.rank_tier||0)/10);
+  const star = (p.rank_tier||0) % 10;
+  const rankTxt = tier >= 1
+    ? (tier === 8 && p.leaderboard_rank ? 'Титан · #' + p.leaderboard_rank : RANK[tier] + (star ? ' ' + star : ''))
+    : 'Без калибровки / нет данных';
+
+  const ps  = partyStats(recent);
+  const sm  = smurfScore(p, recent, wl);
+  const bo  = boostScore(p, recent, wl, peers, ps);
+  const vd  = verdictOf(sm, bo);
+
+  const last10 = recent.slice(0, SHOW_MATCHES);
+  const n = last10.length;
+  const wins = last10.filter(isWin).length;
+  const total = (wl.win||0) + (wl.lose||0);
+  const overallWr = total ? Math.round((wl.win||0)/total*100) : null;
+  const topHeroes = (heroes || []).slice().sort((x,y)=>y.games-x.games).slice(0,5);
+
+  const peerRows = (peers || []).filter(x => (x.with_games||0) >= 3).slice(0, 5).map(x => {
+    const g = x.with_games||0, w = x.with_win||0;
+    const pwr = g ? w/g : 0;
+    const prof2 = ids[x.account_id] || {};
+    const col = pwr >= 0.65 ? 'var(--bad)' : pwr >= 0.55 ? 'var(--warn)' : 'var(--acc)';
+    return '<div class="mrow">' +
+      (prof2.avatar ? '<img class="ava" src="' + prof2.avatar + '" alt="">' : '') +
+      '<div class="mhero">' + esc(prof2.name || ('ID ' + x.account_id)) +
+        '<div class="bar"><i style="width:' + Math.round(pwr*100) + '%;background:' + col + '"></i></div>' +
+        '<div class="muted">' + g + ' игр вместе · винрейт ' + pct(pwr) +
+        (x.last_played ? ' · последняя ' + fmtDate(x.last_played) : '') + '</div></div>' +
+      '<div class="mres">' + w + 'W<div class="muted">из ' + g + '</div></div>' +
+    '</div>';
+  }).join('');
+
+  return '' +
+  '<div class="card">' +
+    '<div class="player">' +
+      (prof.avatarfull ? '<img src="' + prof.avatarfull + '" alt="">' : '') +
+      '<div><div class="name">' + esc(prof.personaname || 'Неизвестный игрок') + '</div>' +
+        '<div class="muted">ID: ' + (prof.account_id ?? LAST_ID) + ' · ' + rankTxt + '</div>' +
+        (prof.loccountrycode ? '<div class="muted">' + esc(prof.loccountrycode) + '</div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + (total || '—') + '</b><span>матчей в базе</span></div>' +
+      '<div class="stat"><b>' + (overallWr !== null ? overallWr + '%' : '—') + '</b><span>винрейт общий</span></div>' +
+      '<div class="stat"><b>' + (n ? Math.round(wins/n*100) + '%' : '—') + '</b><span>последние ' + n + '</span></div>' +
+      '<div class="stat"><b>' + Math.round((p.mmr_estimate && p.mmr_estimate.estimate) || 0) + '</b><span>оценка MMR</span></div>' +
+    '</div>' +
+  '</div>' +
+
+  '<div class="card">' +
+    '<h2>Итог · окно ' + recent.length + ' матчей</h2>' +
+    '<div class="verdict ' + vd.cls + '">' + esc(vd.text) + '</div>' +
+    '<div class="gauges">' + gauge(sm, 'Смурф') + gauge(bo, 'Буст / пати') + '</div>' +
+    '<details><summary>Почему такие баллы</summary>' +
+      '<div class="muted" style="margin-top:8px">Смурф:</div>' + reasons(sm) +
+      '<div class="muted" style="margin-top:8px">Буст:</div>' + reasons(bo) +
+      (bo.whyOk.length ? '<div class="muted" style="margin-top:8px">Против буста:</div><ul class="reasons">' +
+        bo.whyOk.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
+    '</details>' +
+    '<details><summary>Показатели против нормы ранга</summary><div class="list" style="margin-top:8px">' +
+      sm.rows.map(r => {
+        const col = r.r >= 1.15 ? 'var(--ok)' : r.r <= 0.9 ? 'var(--bad)' : 'var(--acc)';
+        const w = Math.round(cap(r.r/1.8, 0.03, 1)*100);
+        return '<div class="mrow"><div class="mhero">' + r.name +
+          '<div class="bar"><i style="width:' + w + '%;background:' + col + '"></i></div>' +
+          '<div class="muted">' + r.actual + ' · норма ≈' + r.base + '</div></div>' +
+          '<div class="mres">' + r.r.toFixed(2) + '×</div></div>';
+      }).join('') +
+    '</div></details>' +
+  '</div>' +
+
+  '<div class="card"><h2>Пати и режим игры</h2><div class="list">' +
+    bo.rows.map(r => '<div class="mrow"><div class="mhero">' + r.name +
+      (r.note ? '<div class="muted">' + esc(r.note) + '</div>' : '') +
+      '</div><div class="mres">' + esc(r.actual) + '</div></div>').join('') +
+  '</div>' +
+  (ps.unknown ? '<div class="hint">Данных о пати нет в ' + ps.unknown + ' матчах из ' + recent.length +
+    ' — для них нужен распарсенный реплей.</div>' : '') +
+  '</div>' +
+
+  '<div class="card"><h2>С кем играет чаще всего</h2>' +
+    (peerRows ? '<div class="list">' + peerRows + '</div>'
+              : '<div class="muted">OpenDota не отдал данных о напарниках</div>') +
+    '<div class="hint">Источник — <code>/players/{id}/peers</code>. Красным выделен напарник, с которым винрейт вдвоём ≥65% — типичный признак постоянного дуо.</div>' +
+  '</div>' +
+
+  recentPoolCard(recent.slice(0, POOL_WINDOW)) +
+
+  '<div class="card"><h2>Последние ' + n + ' игр</h2><div class="list">' +
+    (last10.map(matchRow).join('') || '<div class="muted">Нет данных</div>') + '</div></div>' +
+
+  '<div class="card"><h2>Чаще всего пикает (всё время)</h2><div class="list">' +
+    (topHeroes.map(heroRow).join('') || '<div class="muted">Нет данных</div>') + '</div></div>' +
+
+  '<div style="margin-top:14px"><button class="ghost" id="refresh">Обновить данные с OpenDota</button></div>';
+}
+
+/* ---------- запуск ---------- */
+async function run(){
+  const btn = $('#go'), out = $('#out');
+  const q = $('#q').value.trim();
+  if(!q) return;
+  btn.disabled = true;
+  out.innerHTML = '<div class="card muted">Загружаю…</div>';
+  try{
+    await loadHeroes();
+    const id = await resolveAccount(q);
+    if(!id) throw new Error('Не удалось определить Steam ID — проверь ссылку или ник');
+    LAST_ID = id;
+
+    const [p, matches, wl, heroes, peers] = await Promise.all([
+      api('/players/' + id),
+      api('/players/' + id + '/matches?limit=' + FETCH_LIMIT),
+      api('/players/' + id + '/wl').catch(() => ({})),
+      api('/players/' + id + '/heroes').catch(() => []),
+      api('/players/' + id + '/peers').catch(() => [])
+    ]);
+    if(p.error) throw new Error(p.error);
+
+    const recent = (matches || []).filter(m => m.hero_id);
+
+    /* профили топ-2 напарников, чтобы показать ники */
+    const ids = {};
+    const topPeers = (peers || []).filter(x => (x.with_games||0) >= 3).slice(0, 2);
+    await Promise.all(topPeers.map(async x => {
+      try{
+        const pp = await api('/players/' + x.account_id);
+        ids[x.account_id] = {name:(pp.profile||{}).personaname, avatar:(pp.profile||{}).avatarfull};
+      }catch(e){ ids[x.account_id] = {}; }
+    }));
+
+    out.innerHTML = render(p, recent, wl || {}, heroes || [], peers || [], ids);
+
+    const rf = document.getElementById('refresh');
+    if(rf) rf.onclick = async () => {
+      rf.disabled = true; rf.textContent = 'Запрашиваю парсинг…';
+      try{
+        await api('/players/' + id + '/refresh', {method:'POST'});
+        rf.textContent = 'Запрос отправлен, повтори через минуту';
+      }catch(e){ rf.textContent = 'Не вышло: ' + e.message; }
+    };
+  }catch(e){
+    out.innerHTML = '<div class="card err"><b>Ошибка:</b> ' + esc(e.message) +
+      '<div class="hint">Если профиль закрыт в Dota 2 или аккаунт новый — OpenDota его не видит.</div></div>';
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+$('#go').addEventListener('click', run);
+$('#q').addEventListener('keydown', e => { if(e.key === 'Enter') run(); });
+</script>
+</body>
+</html>
