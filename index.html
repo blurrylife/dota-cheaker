@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1216">
+<title>Dota 2 · Чекер профиля</title>
+<style>
+  :root{
+    --bg:#0f1216;--card:#171c22;--card2:#1e242c;--line:#2a323c;
+    --txt:#e8edf3;--muted:#8b98a8;--acc:#3a76d8;--ok:#3fbf6a;--warn:#e0a63f;--bad:#e04b4b;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:0 14px 64px}
+  h1{font-size:19px;margin:14px 0 3px}
+  .ver{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;
+       border:1px solid var(--line);color:var(--muted);vertical-align:middle;margin-left:6px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+
+  #bootwarn{display:none;background:#2a1416;border:1px solid var(--bad);border-radius:12px;
+            padding:12px 14px;margin:12px 0;font-size:13px;color:#f3d6d6;line-height:1.5}
+  #bootwarn code{background:#3a1b1e;border-radius:5px;padding:1px 5px;font-size:12px;
+                 word-break:break-all;color:#ffd9d9}
+
+  .bar{position:sticky;top:0;z-index:20;background:var(--bg);
+       padding:10px 14px 8px;margin:0 -14px;border-bottom:1px solid var(--line)}
+  .row{display:flex;gap:8px}
+  input{flex:1;min-width:0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+        background:var(--card2);color:var(--txt);font-size:16px;-webkit-appearance:none;appearance:none}
+  input:focus{outline:none;border-color:var(--acc)}
+  button{padding:12px 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;
+         font-weight:600;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button:disabled{opacity:.55}
+  button.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt);
+               font-weight:500;font-size:13px;padding:9px 12px}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .foot{margin-top:22px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .chips:empty{display:none}
+  .chip-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .chip{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:20px;
+        background:var(--card2);border:1px solid var(--line);color:#c3ccd8;cursor:pointer;
+        max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+           margin:0 0 10px;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .err{border-color:var(--bad)}
+
+  .player{display:flex;gap:12px;align-items:center}
+  .player img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--card2);flex:none}
+  .pinfo{min-width:0}
+  .name{font-size:17px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .stat{background:var(--card2);border-radius:10px;padding:8px 10px}
+  .stat b{display:block;font-size:16px}
+  .stat span{font-size:11px;color:var(--muted)}
+  .up{color:var(--bad)} .down{color:var(--ok)}
+
+  .verdict{border-left:3px solid var(--line);padding-left:10px;margin-bottom:12px;font-size:14px}
+  .verdict.ok{border-color:var(--ok)} .verdict.warn{border-color:var(--warn)} .verdict.bad{border-color:var(--bad)}
+  .scoreline{display:flex;gap:14px;align-items:center}
+  .score{font-size:34px;font-weight:800;line-height:1;min-width:86px}
+  .score span{font-size:13px;color:var(--muted);font-weight:500}
+  .score.ok{color:var(--ok)} .score.warn{color:var(--warn)} .score.bad{color:var(--bad)}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .mrow{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:10px;
+        padding:7px 9px;border-left:3px solid var(--line)}
+  .mrow.win{border-left-color:var(--ok)} .mrow.loss{border-left-color:var(--bad)}
+  .mrow.yes{border-left-color:var(--bad)} .mrow.no{border-left-color:var(--ok)}
+  .mrow img.hero{width:52px;height:30px;border-radius:5px;object-fit:cover;background:#0b0e12;flex:none}
+  .mhero{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+  .mhero .muted,.mres .muted{font-size:11px}
+  .mres{text-align:right;font-size:13px;white-space:nowrap}
+  .bar-i{height:5px;border-radius:3px;background:#0b0e12;margin-top:5px;overflow:hidden}
+  .bar-i i{display:block;height:100%;background:var(--acc)}
+  .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:20px;
+       border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle}
+  .tag.new{border-color:var(--bad);color:var(--bad)}
+  .tag.p{border-color:var(--warn);color:var(--warn)}
+  .cmp{display:grid;grid-template-columns:1.6fr 1fr 1fr .8fr;gap:6px;font-size:13px;align-items:center}
+  .cmp .h{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .cmp .n{color:#c3ccd8}
+  .cmp .v{text-align:right}
+  ul.reasons{margin:6px 0 0;padding-left:18px;font-size:13px;color:#c3ccd8}
+  ul.reasons li{margin-bottom:5px}
+  details{background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:10px}
+  summary{cursor:pointer;font-size:12.5px;color:#c3ccd8}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+
+  .spin{display:flex;gap:10px;align-items:center}
+  .spin i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);
+          border-top-color:var(--acc);animation:sp .8s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin i{animation:none}}
+
+  @media(max-width:460px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .score{font-size:30px;min-width:76px}
+  }
+</style>
+<script>
+/* ловушка ошибок: ставится ДО основного скрипта, поэтому поймает и его падение */
+(function(){
+  window.__dcErr = [];
+  window.__dcBooted = false;
+  window.addEventListener('error', function(e){
+    var msg = (e && e.message) ? e.message : 'неизвестная ошибка';
+    var where = '';
+    if(e && e.lineno){ where = String(e.filename || '').split('/').pop() + ':' + e.lineno; }
+    window.__dcErr.push(msg + (where ? ' (' + where + ')' : ''));
+    var box = document.getElementById('bootwarn');
+    if(box){
+      box.innerHTML = '<b>Скрипт упал с ошибкой.</b><br><code>' + msg + '</code>' +
+        (where ? '<br><span style="opacity:.75">' + where + '</span>' : '') +
+        '<br><span style="opacity:.75">Скорее всего файл сохранён не целиком — проверьте, что последняя строка файла это &lt;/html&gt;. И откройте адрес с ?v=4.</span>';
+      box.style.display = 'block';
+    }
+  }, true);
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Dota 2 — чек профиля<span class="ver">3.3</span></h1>
+  <div class="sub">Последние 50 матчей против истории аккаунта · OpenDota</div>
+
+  <div id="bootwarn">
+    <b>Скрипт не запустился.</b><br>
+    Файл сохранён не полностью или браузер взял старую версию из кэша.
+    Откройте страницу с <b>?v=4</b> на конце адреса.
+  </div>
+
+  <div class="bar">
+    <form id="form" class="row" autocomplete="off">
+      <input id="q" type="search" enterkeyhint="search" spellcheck="false"
+             placeholder="SteamID64 / ID / ссылка / ник" aria-label="Профиль Steam">
+      <button id="go" type="submit">Проверить</button>
+    </form>
+    <div class="hint">Enter — проверить. Понимает SteamID64, account_id, ссылки /profiles/… и /id/…, ник.</div>
+  </div>
+
+  <div id="chips" class="chips"></div>
+  <div id="out"></div>
+
+  <div class="actions">
+    <button class="ghost" type="button" id="diagbtn">Диагностика</button>
+  </div>
+  <div id="diag"></div>
+
+  <div class="hint foot">Профиль должен быть открыт в Dota 2 → Настройки → Социальные → «Открывать данные матчей». Турбо-матчи исключаются из окна анализа.</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var VERSION   = '3.3.0';
+var API       = 'https://api.opendota.com/api';
+var CDN       = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
+var RANK      = ['—','Герольд','Страж','Рыцарь','Архонт','Легенда','Древний','Божество','Титан'];
+
+var FETCH_LIMIT  = 200;
+var WINDOW       = 50;
+var SHOW_MATCHES = 10;
+var MIN_WINDOW   = 20;
+var MIN_OLDER    = 20;
+var MIN_LIFE     = 200;
+var HERO_TTL     = 7 * 864e5;
+var NS           = 'dota-check.v5';
+var STEAM_BASE   = '76561197960265728';
+
+var HEROES = null, STATE = null, RUNNING = false, LAST_DIAG = null;
+
+function byId(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' :
+           c === '"' ? '&quot;' : '&#39;';
+  });
+}
+function cap(x, lo, hi){ return x < lo ? lo : (x > hi ? hi : x); }
+function pct(v){ return (v == null || !isFinite(v)) ? '—' : Math.round(v * 100) + '%'; }
+function pTxt(v){
+  if(v == null || !isFinite(v)) return '—';
+  if(v < 0.0001) return '< 0.0001';
+  if(v < 0.001)  return '< 0.001';
+  return v.toFixed(4);
+}
+function pad2(n){ return n < 10 ? '0' + n : String(n); }
+function fmtDur(s){ s = s || 0; return Math.floor(s / 60) + ':' + pad2(s % 60); }
+function ago(ts){
+  if(!ts) return '';
+  var d = Math.floor(Date.now() / 1000) - ts;
+  if(d < 60) return 'только что';
+  if(d < 3600) return Math.floor(d / 60) + ' мин назад';
+  if(d < 86400) return Math.floor(d / 3600) + ' ч назад';
+  var days = Math.floor(d / 86400);
+  if(days < 30) return days + ' дн назад';
+  return Math.floor(days / 30) + ' мес назад';
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function readLS(k, fb){
+  try{ var r = window.localStorage.getItem(k); return r ? JSON.parse(r) : fb; }
+  catch(e){ return fb; }
+}
+function writeLS(k, v){
+  try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
+}
+
+function isWin(m){ return (m.player_slot < 128) === !!m.radiant_win; }
+function isTurbo(m){ return !!m && m.game_mode === 23; }
+function isRanked(m){ return !isTurbo(m) && m.lobby_type === 7; }
+function wrOf(arr){
+  if(!arr || !arr.length) return null;
+  var w = 0;
+  for(var i = 0; i < arr.length; i++) if(isWin(arr[i])) w++;
+  return w / arr.length;
+}
+function ncdf(z){
+  var t = 1 / (1 + 0.2316419 * Math.abs(z));
+  var d = 0.3989423 * Math.exp(-z * z / 2);
+  var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/* ───── сеть ───── */
+function request(path, init, attempt){
+  attempt = attempt || 0;
+  if(typeof window.fetch !== 'function'){
+    return Promise.reject(new Error('Браузер не поддерживает fetch.'));
+  }
+  var o = {method:'GET', cache:'no-store', credentials:'omit'};
+  if(init) for(var k in init){ if(Object.prototype.hasOwnProperty.call(init, k)) o[k] = init[k]; }
+
+  var ctrl = null, timer = null;
+  if(typeof window.AbortController === 'function'){
+    try{
+      ctrl = new window.AbortController();
+      o.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 20000);
+    }catch(e){ ctrl = null; timer = null; }
+  }
+  function stop(){ if(timer){ clearTimeout(timer); timer = null; } }
+
+  return window.fetch(API + path, o).then(function(r){
+    if(r.status === 429){
+      if(attempt < 2){
+        stop();
+        return sleep(1200 * (attempt + 1)).then(function(){ return request(path, init, attempt + 1); });
+      }
+      throw new Error('OpenDota ограничила частоту запросов (429). Подождите минуту.');
+    }
+    if(r.status === 404) throw new Error('OpenDota не нашла такие данные (404).');
+    if(!r.ok) throw new Error('Сервер OpenDota ответил ошибкой ' + r.status + '.');
+    return r.json();
+  }).then(function(v){
+    stop();
+    return v;
+  }, function(e){
+    stop();
+    var name = (e && e.name) ? e.name : '';
+    if(name === 'AbortError'){
+      if(attempt < 1) return request(path, init, attempt + 1);
+      throw new Error('OpenDota не ответила за 20 секунд. Проверьте соединение.');
+    }
+    if(e instanceof TypeError || name === 'TypeError'){
+      if(attempt < 1) return sleep(800).then(function(){ return request(path, init, attempt + 1); });
+      throw new Error('Нет связи с OpenDota. Проверьте интернет или отключите блокировщик.');
+    }
+    throw e;
+  });
+}
+
+/* ───── герои ───── */
+function loadHeroes(){
+  if(HEROES) return Promise.resolve();
+  var cached = readLS(NS + '.heroes', null);
+  if(cached && cached.t && (Date.now() - cached.t) < HERO_TTL && cached.d){
+    HEROES = cached.d;
+    return Promise.resolve();
+  }
+  return request('/heroes').then(function(list){
+    if(!Array.isArray(list)) throw new Error('Справочник героев в неожиданном формате.');
+    var map = {};
+    for(var i = 0; i < list.length; i++){
+      var h = list[i];
+      map[h.id] = {
+        name: h.localized_name || h.name || ('Герой ' + h.id),
+        img: CDN + String(h.name || '').replace('npc_dota_hero_', '') + '.png'
+      };
+    }
+    HEROES = map;
+    writeLS(NS + '.heroes', {t: Date.now(), d: map});
+  });
+}
+function heroOf(id){ return (HEROES && HEROES[id]) || {name: 'Герой ' + id, img: ''}; }
+
+/* ───── разбор ввода ───── */
+function decSub(a, b){
+  a = String(a).replace(/[^0-9]/g, '');
+  b = String(b).replace(/[^0-9]/g, '');
+  if(!a || !b || a.length < b.length) return null;
+  var A = a.split('').reverse(), B = b.split('').reverse(), out = [], borrow = 0;
+  for(var i = 0; i < A.length; i++){
+    var da = Number(A[i]) || 0;
+    var db = i < B.length ? (Number(B[i]) || 0) : 0;
+    var d = da - db - borrow;
+    if(d < 0){ d += 10; borrow = 1; } else { borrow = 0; }
+    out.push(d);
+  }
+  if(borrow) return null;
+  while(out.length > 1 && out[out.length - 1] === 0) out.pop();
+  return out.reverse().join('');
+}
+function steam64ToId(s){
+  var v = String(s).replace(/[^0-9]/g, '');
+  if(v.length !== 17) return null;
+  var r = decSub(v, STEAM_BASE);
+  if(!r || r.length > 10) return null;
+  var n = Number(r);
+  return (isFinite(n) && n >= 0 && n <= 4294967295) ? n : null;
+}
+function needId(v){
+  if(v == null || !isFinite(v) || v < 0){
+    throw new Error('Не удалось определить Steam ID. Вставьте ссылку на профиль или SteamID64.');
+  }
+  return v;
+}
+function searchByName(name){
+  return request('/search?q=' + encodeURIComponent(name)).then(function(list){
+    if(!Array.isArray(list) || !list.length){
+      throw new Error('По запросу «' + name + '» игрок не найден. Вставьте ссылку или SteamID64.');
+    }
+    var first = list[0];
+    var note = list.length > 1
+      ? 'Поиск дал ' + list.length + ' профилей — взят самый вероятный: ' + (first.personaname || '—') + '.'
+      : null;
+    return {id: needId(first.account_id), note: note};
+  });
+}
+function resolveAccount(raw){
+  var s = String(raw == null ? '' : raw).replace(/^\s+|\s+$/g, '');
+  if(!s) return Promise.reject(new Error('Пустой запрос'));
+  var m;
+
+  m = s.match(/profiles\/(\d{17})/);
+  if(m) return Promise.resolve({id: needId(steam64ToId(m[1]))});
+
+  m = s.match(/\[U:1:(\d+)\]/i);
+  if(m) return Promise.resolve({id: needId(Number(m[1]))});
+
+  m = s.match(/^STEAM_[0-5]:([01]):(\d+)$/i);
+  if(m) return Promise.resolve({id: needId(Number(m[2]) * 2 + Number(m[1]))});
+
+  if(/^\d{17}$/.test(s)) return Promise.resolve({id: needId(steam64ToId(s))});
+  if(/^\d{1,10}$/.test(s)) return Promise.resolve({id: Number(s)});
+
+  m = s.match(/(?:\/id\/|\/profiles\/)([^\/?#]+)/);
+  if(m) return searchByName(decodeURIComponent(m[1]));
+
+  return searchByName(s);
+}
+
+/* ───── окно ───── */
+function pickWindow(matches){
+  var all = (matches || []).filter(function(m){ return m && m.hero_id && m.start_time; });
+  var noTurbo = all.filter(function(m){ return !isTurbo(m); });
+  var fallback = noTurbo.length < MIN_WINDOW && noTurbo.length !== all.length;
+  var src = fallback ? all : noTurbo;
+  return {
+    all: all, noTurbo: noTurbo, src: src,
+    win: src.slice(0, WINDOW), older: src.slice(WINDOW),
+    fallback: fallback
+  };
+}
+
+/* ───── метрики ───── */
+function avgField(arr, field){
+  var sum = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var v = arr[i][field];
+    if(typeof v === 'number' && isFinite(v)){ sum += v; n++; }
+  }
+  return n ? {avg: sum / n, n: n} : null;
+}
+function avgHeroDmgPerMin(arr){
+  var sum = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    if(typeof m.hero_damage === 'number' && m.hero_damage > 0 && m.duration > 0){
+      sum += m.hero_damage / (m.duration / 60); n++;
+    }
+  }
+  return n ? {avg: sum / n, n: n} : null;
+}
+function avgLastHitsPerMin(arr){
+  var sum = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    if(typeof m.last_hits === 'number' && m.duration > 0){
+      sum += m.last_hits / (m.duration / 60); n++;
+    }
+  }
+  return n ? {avg: sum / n, n: n} : null;
+}
+function avgKda(arr){
+  var k = 0, d = 0, a = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    if(typeof m.kills === 'number' && typeof m.deaths === 'number' && typeof m.assists === 'number'){
+      k += m.kills; d += m.deaths; a += m.assists; n++;
+    }
+  }
+  if(!n) return null;
+  return {avg: (k + a) / Math.max(1, d), n: n};
+}
+function buildMetrics(win, older){
+  var out = [];
+  if(!win.length || !older.length) return out;
+
+  function add(key, label, w, o, fmt){
+    if(!w || !o || !w.n || !o.n) return;
+    if(!isFinite(w.avg) || !isFinite(o.avg) || o.avg <= 0) return;
+    out.push({key:key, label:label, w:w.avg, h:o.avg, hN:o.n, ratio:w.avg / o.avg, fmt:fmt});
+  }
+  function r0(v){ return String(Math.round(v)); }
+  function r2(v){ return v.toFixed(2); }
+
+  add('gpm', 'GPM',                 avgField(win,'gold_per_min'), avgField(older,'gold_per_min'), r0);
+  add('xpm', 'XPM',                 avgField(win,'xp_per_min'),   avgField(older,'xp_per_min'),   r0);
+  add('kda', 'KDA',                 avgKda(win),                  avgKda(older),                  r2);
+  add('hd',  'Урон по героям /мин', avgHeroDmgPerMin(win),        avgHeroDmgPerMin(older),        r0);
+  add('lh',  'Ластхиты /мин',       avgLastHitsPerMin(win),       avgLastHitsPerMin(older),       r0);
+  return out;
+}
+
+/* ───── пул героев ───── */
+function pool(arr){
+  var map = {}, out = [], i, m, e;
+  for(i = 0; i < arr.length; i++){
+    m = arr[i];
+    if(!map[m.hero_id]){
+      map[m.hero_id] = {hero_id:m.hero_id, games:0, wins:0, k:0, d:0, a:0, gpm:0};
+    }
+    e = map[m.hero_id];
+    e.games++;
+    if(isWin(m)) e.wins++;
+    e.k += m.kills || 0; e.d += m.deaths || 0; e.a += m.assists || 0;
+    e.gpm += m.gold_per_min || 0;
+  }
+  for(var key in map){
+    if(!Object.prototype.hasOwnProperty.call(map, key)) continue;
+    e = map[key];
+    out.push({
+      hero_id:e.hero_id, games:e.games, wins:e.wins,
+      wr: e.games ? e.wins / e.games : 0,
+      kda: (e.k + e.a) / Math.max(1, e.d),
+      gpm: e.gpm / e.games
+    });
+  }
+  out.sort(function(x, y){ return (y.games - x.games) || (y.wr - x.wr); });
+  return out;
+}
+
+/* ───── анализ ───── */
+function analyze(matches, wl, heroList){
+  var res = {
+    n:0, wr:null, baseWr:null, baseN:0, baseSrc:'—', pWin:null, z:null,
+    lifeWr:null, lifeGames:0,
+    score:0, cls:'ok', label:'', verdict:'',
+    why:[], whyOk:[], caveats:[], rows:[], metrics:[], ratios:null,
+    sig:{metrics:false, foreign:false, dormancy:false, sparse:false},
+    conf:0, gapDays:null, perMonth:null, windowSpan:null, fetchSpan:null, fetchN:0,
+    foreignShare:null, refMap:null, refTotal:0,
+    partyShare:null, partyKnown:0, rankedN:0,
+    turboExcluded:0, fallback:false
+  };
+
+  var packed = pickWindow(matches);
+  res.turboExcluded = packed.all.length - packed.noTurbo.length;
+  res.fallback = packed.fallback;
+
+  if(!packed.win.length){
+    res.cls = 'warn'; res.label = 'Нет матчей';
+    res.verdict = 'У аккаунта нет доступных матчей. Проверьте, что в Dota 2 включено «Открывать данные матчей».';
+    return res;
+  }
+  if(packed.fallback){
+    res.caveats.push('Обычных матчей мало — в окно попали турбо-игры, винрейт по ним слабый сигнал.');
+  }
+
+  var win = packed.win, older = packed.older, src = packed.src;
+
+  res.n  = win.length;
+  res.wr = wrOf(win);
+
+  var lifeW = (wl && wl.win) || 0;
+  var lifeL = (wl && wl.lose) || 0;
+  res.lifeGames = lifeW + lifeL;
+  res.lifeWr = res.lifeGames ? lifeW / res.lifeGames : null;
+
+  var olderWr = older.length >= MIN_OLDER ? wrOf(older) : null;
+
+  var baseWr, baseN, baseSrc;
+  if(res.lifeGames >= MIN_LIFE){
+    baseWr = res.lifeWr; baseN = res.lifeGames; baseSrc = 'за всё время';
+  } else if(olderWr != null){
+    baseWr = olderWr; baseN = older.length; baseSrc = 'по остальным ' + older.length + ' матчам';
+  } else if(res.lifeGames > 0){
+    baseWr = res.lifeWr; baseN = res.lifeGames; baseSrc = 'за всё время';
+  } else {
+    baseWr = 0.5; baseN = 0; baseSrc = 'базовые 50%';
+    res.caveats.push('Нет ни общей статистики, ни запаса матчей — сравнение с базовыми 50%.');
+  }
+  res.baseWr = baseWr; res.baseN = baseN; res.baseSrc = baseSrc;
+
+  var s = 0;
+
+  var se = Math.sqrt(baseWr * (1 - baseWr) / res.n);
+  res.z = se > 0 ? (res.wr - baseWr) / se : 0;
+  res.pWin = 2 * (1 - ncdf(Math.abs(res.z)));
+  var pv = res.pWin;
+  var baseTxt = pct(baseWr) + ' ' + baseSrc + (baseN ? ' (' + baseN + ' матчей)' : '');
+
+  if(pv < 1e-4){
+    s += 35;
+    res.why.push('Винрейт ' + pct(res.wr) + ' за ' + res.n + ' матчей против ' + baseTxt + ' — p < 0.0001');
+  } else if(pv < 1e-3){
+    s += 28;
+    res.why.push('Винрейт ' + pct(res.wr) + ' против ' + baseTxt + ' — p < 0.001');
+  } else if(pv < 0.01){
+    s += 18;
+    res.why.push('Винрейт ' + pct(res.wr) + ' против ' + baseTxt + ' — p < 0.01');
+  } else if(pv < 0.05){
+    s += 8;
+    res.why.push('Винрейт ' + pct(res.wr) + ' немного выше обычного — p < 0.05');
+  } else {
+    res.whyOk.push('Винрейт ' + pct(res.wr) + ' в пределах его собственной истории');
+  }
+  if(res.wr <= baseWr){
+    s -= 8;
+    res.whyOk.push('Винрейт не выше обычного — играет на своём уровне');
+  }
+
+  var metrics = buildMetrics(win, older);
+  res.metrics = metrics;
+  var R = {};
+  for(var mi = 0; mi < metrics.length; mi++) R[metrics[mi].key] = metrics[mi].ratio;
+  res.ratios = metrics.length ? R : null;
+
+  if(older.length < MIN_OLDER){
+    res.caveats.push('Мало матчей вне окна (' + older.length + ') — личные показатели сравнить почти не с чем.');
+  } else if(!metrics.length){
+    res.caveats.push('Нет распарсенных матчей — личные показатели сравнить не с чем.');
+  } else {
+    var keys = ['gpm','xpm','kda','hd','lh'];
+    var up = 0;
+    for(var u = 0; u < keys.length; u++){ if(R[keys[u]] != null && R[keys[u]] >= 1.15) up++; }
+
+    var gpmUp = R.gpm != null && R.gpm >= 1.15;
+    var kdaUp = R.kda != null && R.kda >= 1.25;
+    var coherent = gpmUp && kdaUp && ((R.xpm != null && R.xpm >= 1.10) || (R.hd != null && R.hd >= 1.15));
+    var rx = function(k){ return R[k] == null ? '—' : R[k].toFixed(2) + '×'; };
+
+    if(coherent){
+      res.sig.metrics = true; s += 25;
+      res.why.push('Личные показатели выросли против своего же запаса: GPM ' + rx('gpm') + ', KDA ' + rx('kda'));
+    } else if(up >= 3){
+      res.sig.metrics = true; s += 16;
+      res.why.push('Выросли ' + up + ' из 5 личных показателей против обычного уровня');
+    } else if(gpmUp && R.kda != null && R.kda >= 1.15){
+      s += 8;
+      res.why.push('GPM и KDA немного выше своей истории');
+    }
+
+    if(R.gpm != null && R.kda != null && R.gpm < 1.08 && R.kda < 1.08){
+      res.whyOk.push('Личные показатели не изменились (GPM ' + rx('gpm') + ', KDA ' + rx('kda'))');
+    }
+  }
+
+  var refMap = null, refTotal = 0, refName = '';
+  if(Array.isArray(heroList) && heroList.length){
+    var lifeHeroTotal = 0;
+    for(var hi = 0; hi < heroList.length; hi++) lifeHeroTotal += (heroList[hi].games || 0);
+    if(lifeHeroTotal >= 200){
+      refMap = {};
+      for(var hj = 0; hj < heroList.length; hj++) refMap[heroList[hj].hero_id] = heroList[hj].games || 0;
+      refTotal = lifeHeroTotal; refName = 'за всю историю';
+    }
+  }
+  if(!refMap && older.length >= 30){
+    refMap = {};
+    for(var oi = 0; oi < older.length; oi++){
+      refMap[older[oi].hero_id] = (refMap[older[oi].hero_id] || 0) + 1;
+    }
+    refTotal = older.length; refName = 'вне окна';
+  }
+
+  if(refMap && refTotal){
+    res.refMap = refMap; res.refTotal = refTotal;
+    var foreign = 0;
+    for(var wi = 0; wi < win.length; wi++){
+      if(((refMap[win[wi].hero_id] || 0) / refTotal) < 0.02) foreign++;
+    }
+    res.foreignShare = foreign / win.length;
+
+    if(res.foreignShare >= 0.7){
+      res.sig.foreign = true; s += 20;
+      res.why.push(pct(res.foreignShare) + ' игр окна на героях, которых он почти не брал ' + refName);
+    } else if(res.foreignShare >= 0.5){
+      res.sig.foreign = true; s += 14;
+      res.why.push(pct(res.foreignShare) + ' игр окна на новых для него героях');
+    } else if(res.foreignShare >= 0.3){
+      s += 7;
+      res.why.push(pct(res.foreignShare) + ' игр на непривычных героях');
+    } else if(res.foreignShare <= 0.15){
+      res.whyOk.push('Играет на привычных героях — новых ' + pct(res.foreignShare));
+    }
+  } else {
+    res.whyOk.push('Мало истории по героям, чтобы судить о новизне пула');
+  }
+
+  if(src.length > WINDOW){
+    var prev = src[WINDOW], first = src[0];
+    if(prev && first && prev.start_time && first.start_time){
+      res.gapDays = Math.max(0, (first.start_time - prev.start_time) / 86400);
+    }
+  }
+  if(win.length >= 2){
+    res.windowSpan = (win[0].start_time - win[win.length - 1].start_time) / 86400;
+  }
+
+  if(res.gapDays != null){
+    if(res.gapDays >= 365){
+      res.sig.dormancy = true; s += 12;
+      res.why.push('Пауза ' + Math.round(res.gapDays) + ' дней прямо перед серией — похоже на смену владельца');
+    } else if(res.gapDays >= 180){
+      res.sig.dormancy = true; s += 9;
+      res.why.push('Пауза ' + Math.round(res.gapDays) + ' дней перед серией');
+    } else if(res.gapDays >= 90){
+      res.sig.dormancy = true; s += 6;
+      res.why.push('Простой ' + Math.round(res.gapDays) + ' дней перед серией');
+    } else if(res.gapDays >= 45){
+      s += 4;
+      res.why.push('Перерыв ' + Math.round(res.gapDays) + ' дней перед серией');
+    } else if(res.gapDays < 21){
+      res.whyOk.push('Играет без перерывов — аккаунт не «оживал» после простоя');
+    }
+  }
+
+  if(src.length >= 2 && src[0].start_time && src[src.length - 1].start_time){
+    res.fetchN = src.length;
+    res.fetchSpan = (src[0].start_time - src[src.length - 1].start_time) / 86400;
+    var months = Math.max(res.fetchSpan / 30.44, 0.5);
+    res.perMonth = src.length / months;
+
+    if(res.perMonth < 3){
+      res.sig.sparse = true; s += 10;
+      res.why.push('Очень редкая игра: ≈' + res.perMonth.toFixed(1) + ' матчей в месяц');
+    } else if(res.perMonth < 6){
+      res.sig.sparse = true; s += 7;
+      res.why.push('Редкая игра: ≈' + res.perMonth.toFixed(1) + ' матчей в месяц');
+    } else if(res.perMonth >= 15){
+      res.whyOk.push('Играет регулярно: ≈' + Math.round(res.perMonth) + ' матчей в месяц');
+    }
+  }
+
+  if(res.gapDays != null && res.gapDays >= 90 && res.windowSpan != null && res.windowSpan <= 21){
+    s += 4; res.sig.dormancy = true;
+    res.why.push('50 матчей за ' + Math.round(res.windowSpan) + ' дней сразу после простоя');
+  }
+
+  var rankedWin = win.filter(isRanked);
+  res.rankedN = rankedWin.length;
+  var known = rankedWin.filter(function(m){ return m.party_size != null; });
+  var party = known.filter(function(m){ return m.party_size > 1; });
+  res.partyKnown = known.length;
+  res.partyShare = known.length ? party.length / known.length : null;
+
+  var conf = 0;
+  if(res.sig.metrics) conf++;
+  if(res.sig.foreign) conf++;
+  if(res.sig.dormancy) conf++;
+  if(res.sig.sparse) conf++;
+  res.conf = conf;
+
+  var cls, label, verdict;
+  if(pv < 0.001 && conf >= 2){
+    cls = 'bad'; label = 'Аккаунт не соответствует своей истории';
+    verdict = 'Винрейт статистически несовместим с его собственной историей, и это подтверждают ' + conf +
+              ' независимых сигнала. Скорее всего, за аккаунтом играет другой человек.';
+  } else if(pv < 0.001 || (pv < 0.01 && conf >= 2) || (pv < 0.05 && conf >= 3)){
+    cls = 'warn'; label = 'Есть несоответствия';
+    verdict = 'Винрейт выше обычного, но подтверждений мало (p = ' + pTxt(pv) + ', сигналов ' + conf +
+              '). Возможна сильная форма, смена роли или игра в пати.';
+  } else {
+    cls = 'ok'; label = 'Играет на своём уровне';
+    verdict = 'Винрейт в пределах его собственной истории. Признаков, что за аккаунтом другой человек, нет.';
+  }
+
+  var flat = R.gpm != null && R.kda != null && R.gpm < 1.08 && R.kda < 1.08;
+  if(flat){
+    if(cls === 'bad'){
+      cls = 'warn'; label = 'Винрейт выше обычного, но скилл тот же';
+      verdict = 'Винрейт вырос, а личные показатели остались на месте. Значит выигрывает не за счёт ' +
+                'собственного скилла: сыгранная пара, мета или везение. Признаков другого человека нет.';
+    }
+    s = Math.min(s, 45);
+  }
+
+  if(res.lifeGames > 0 && res.lifeGames < MIN_LIFE && older.length < MIN_OLDER){
+    res.whyOk.push('История меньше ' + MIN_LIFE + ' матчей — сравнивать почти не с чем');
+    if(cls === 'bad'){ cls = 'warn'; label = 'Мало истории для вывода'; }
+    s = Math.min(s, 50);
+  }
+
+  var gM = null, kM = null;
+  for(var mj = 0; mj < res.metrics.length; mj++){
+    if(res.metrics[mj].key === 'gpm') gM = res.metrics[mj];
+    if(res.metrics[mj].key === 'kda') kM = res.metrics[mj];
+  }
+  res.rows = [
+    {ok: pv < 0.001, name:'Винрейт против истории',
+     note: pct(res.wr) + ' за ' + res.n + ' против ' + pct(baseWr) + ' ' + baseSrc + ' · p = ' + pTxt(pv)},
+    {ok: res.sig.metrics, name:'Рост личных показателей',
+     note: (gM || kM) ? ('GPM ' + (gM ? gM.ratio.toFixed(2) + '×' : '—') + ' · KDA ' + (kM ? kM.ratio.toFixed(2) + '×' : '—')) : 'нет данных'},
+    {ok: res.sig.foreign, name:'Новые герои в окне',
+     note: res.foreignShare != null ? pct(res.foreignShare) + ' игр на героях вне обычного пула' : 'нет данных'},
+    {ok: res.sig.dormancy, name:'Простой перед серией',
+     note: res.gapDays != null ? Math.round(res.gapDays) + ' дней' : '—'},
+    {ok: res.sig.sparse, name:'Редкая игра',
+     note: res.perMonth != null ? '≈' + res.perMonth.toFixed(1) + ' матчей в месяц' : '—'}
+  ];
+
+  res.score = Math.round(cap(s, 0, 100));
+  res.cls = cls; res.label = label; res.verdict = verdict;
+  if(cls === 'ok')   res.score = Math.min(res.score, 25);
+  if(cls === 'warn') res.score = Math.min(res.score, 55);
+  if(cls === 'bad')  res.score = Math.max(res.score, 60);
+  return res;
+}
+
+/* ───── рендер ───── */
+function playerCard(p, a, note){
+  var prof = p.profile || {};
+  var tier = Math.floor((p.rank_tier || 0) / 10);
+  var star = (p.rank_tier || 0) % 10;
+  var rankTxt = tier >= 1
+    ? (tier === 8 && p.leaderboard_rank ? 'Титан · #' + p.leaderboard_rank : RANK[tier] + (star ? ' ' + star : ''))
+    : 'Без калибровки';
+
+  var mmr = (p.mmr_estimate && p.mmr_estimate.estimate) ? Math.round(p.mmr_estimate.estimate) : null;
+  var delta = (a.wr != null && a.baseWr != null) ? Math.round((a.wr - a.baseWr) * 100) : null;
+  var deltaTxt = delta == null ? '' :
+    ' <b class="' + (delta > 0 ? 'up' : delta < 0 ? 'down' : '') + '">' + (delta > 0 ? '+' : '') + delta + ' п.п.</b>';
+
+  return '<div class="card">' +
+    '<div class="player">' +
+      (prof.avatarfull ? '<img src="' + esc(prof.avatarfull) + '" alt="">' : '<img alt="">') +
+      '<div class="pinfo"><div class="name">' + esc(prof.personaname || 'Неизвестный игрок') + '</div>' +
+        '<div class="muted">ID ' + esc(prof.account_id == null ? '—' : prof.account_id) + ' · ' + esc(rankTxt) + '</div>' +
+      '</div>' +
+    '</div>' +
+    (note ? '<div class="hint">' + esc(note) + '</div>' : '') +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + (a.lifeGames || '—') + '</b><span>матчей в базе</span></div>' +
+      '<div class="stat"><b>' + pct(a.lifeWr) + '</b><span>винрейт за всё время</span></div>' +
+      '<div class="stat"><b>' + pct(a.wr) + '</b><span>винрейт последних ' + a.n + deltaTxt + '</span></div>' +
+      '<div class="stat"><b>' + (mmr != null ? mmr : '—') + '</b><span>оценка MMR</span></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function verdictCard(a){
+  var sigRows = a.rows.map(function(r){
+    return '<div class="mrow ' + (r.ok ? 'yes' : 'no') + '">' +
+      '<div class="mhero">' + (r.ok ? '⚠ ' : '✓ ') + esc(r.name) +
+        '<div class="muted">' + esc(r.note) + '</div></div>' +
+    '</div>';
+  }).join('');
+
+  var cav = a.caveats.length
+    ? '<div class="hint">' + a.caveats.map(esc).join('<br>') + '</div>' : '';
+
+  return '<div class="card">' +
+    '<h2>Вердикт · окно ' + a.n + ' матчей против истории</h2>' +
+    '<div class="verdict ' + a.cls + '">' + esc(a.verdict) + '</div>' +
+    '<div class="scoreline">' +
+      '<div class="score ' + a.cls + '">' + a.score + '<span>/100</span></div>' +
+      '<div><b>' + esc(a.label) + '</b>' +
+        '<div class="muted">p = ' + pTxt(a.pWin) + ' · подтверждений ' + a.conf + ' из 4</div></div>' +
+    '</div>' +
+    '<div class="list" style="margin-top:12px">' + sigRows + '</div>' +
+    cav +
+    '<details><summary>Что говорит в пользу аккаунта</summary>' +
+      (a.whyOk.length
+        ? '<ul class="reasons">' + a.whyOk.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>'
+        : '<div class="muted" style="margin-top:6px">Ничего — все проверки сработали против</div>') +
+    '</details>' +
+    '<div class="hint">Красный вердикт — только если винрейт статистически несовместим с историей ' +
+    '(p &lt; 0.001) И есть минимум два независимых подтверждения.</div>' +
+  '</div>';
+}
+
+function metricsCard(a){
+  var head = '<div class="card"><h2>Показатели: окно против остальных матчей</h2>';
+  if(!a.metrics.length){
+    return head + '<div class="muted">Нет данных для сравнения. OpenDota отдаёт поля только по распарсенным ' +
+      'матчам — у нового аккаунта их может не быть.</div></div>';
+  }
+  var rows = a.metrics.map(function(m){
+    var col = m.ratio >= 1.15 ? 'var(--bad)' : m.ratio <= 0.95 ? 'var(--ok)' : 'var(--muted)';
+    return '<div class="cmp" style="margin-bottom:4px">' +
+      '<div class="n">' + esc(m.label) + '</div>' +
+      '<div class="v">' + m.fmt(m.w) + '</div>' +
+      '<div class="v muted">' + m.fmt(m.h) + '</div>' +
+      '<div class="v" style="color:' + col + ';font-weight:700" title="база: ' + m.hN + ' матчей">' +
+        m.ratio.toFixed(2) + '×</div>' +
+    '</div>';
+  }).join('');
+
+  return head +
+    '<div class="cmp" style="margin-bottom:6px">' +
+      '<div class="h">метрика</div><div class="h" style="text-align:right">окно</div>' +
+      '<div class="h" style="text-align:right">база</div><div class="h" style="text-align:right">раз</div>' +
+    '</div>' + rows +
+    '<div class="hint">Красное — вырос на 15%+ против своего же запаса матчей, зелёное — не изменился или упал.</div></div>';
+}
+
+function poolCard(a, win){
+  var n = win.length;
+  var head = '<div class="card"><h2>Топ-5 героев · последние ' + n + ' матчей</h2>';
+  if(!n) return head + '<div class="muted">Нет данных</div></div>';
+
+  var top = pool(win).slice(0, 5);
+  var rows = top.map(function(h){
+    var hero = heroOf(h.hero_id);
+    var share = h.games / n;
+    var wr = Math.round(h.wr * 100);
+    var col = wr >= 55 ? 'var(--ok)' : wr < 45 ? 'var(--bad)' : 'var(--acc)';
+    var refG = (a.refMap && a.refMap[h.hero_id]) || 0;
+    var refShare = a.refTotal ? refG / a.refTotal : null;
+    var isNew = refShare != null && refShare < 0.02;
+    return '<div class="mrow">' +
+      (hero.img ? '<img class="hero" src="' + esc(hero.img) + '" alt="" loading="lazy">' : '') +
+      '<div class="mhero">' + esc(hero.name) +
+        (isNew ? '<span class="tag new">новый герой</span>' : '') +
+        '<div class="bar-i"><i style="width:' + Math.round(share * 100) + '%;background:' + col + '"></i></div>' +
+        '<div class="muted">' + h.games + ' из ' + n + ' · ' + Math.round(share * 100) + '% пиков · KDA ' +
+        h.kda.toFixed(1) + (refShare != null ? ' · в базе ' + refG + ' игр' : '') + '</div></div>' +
+      '<div class="mres">' + wr + '%<div class="muted">винрейт</div></div>' +
+    '</div>';
+  }).join('');
+
+  return head + '<div class="list">' + rows + '</div>' +
+    '<div class="hint">«Новый герой» — меньше 2% его базы.</div></div>';
+}
+
+function activityCard(a){
+  function row(title, sub, val){
+    return '<div class="mrow"><div class="mhero">' + esc(title) +
+      (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') + '</div>' +
+      '<div class="mres">' + val + '</div></div>';
+  }
+  return '<div class="card"><h2>Активность и режим</h2><div class="list">' +
+    row('Простой перед серией', 'между 51-м и 1-м матчем окна',
+        a.gapDays != null ? Math.round(a.gapDays) + ' дн' : '—') +
+    row('Ритм игры', 'по последним ' + a.fetchN + ' матчам за ' +
+        (a.fetchSpan != null ? Math.round(a.fetchSpan) + ' дней' : '?'),
+        a.perMonth != null ? a.perMonth.toFixed(1) + '/мес' : '—') +
+    row('Окно 50 матчей заняло', 'чем меньше, тем плотнее играл',
+        a.windowSpan != null ? Math.round(a.windowSpan) + ' дн' : '—') +
+    row('В пати (только рейтинг)', 'справочно, в оценку не входит',
+        a.partyShare != null ? pct(a.partyShare) : '—') +
+    row('Турбо в выборке', 'исключено из окна анализа', String(a.turboExcluded)) +
+    '</div>' +
+    (a.partyKnown < 10 ? '<div class="hint">Данных о пати мало: party_size заполняется только по распарсенным реплеям.</div>' : '') +
+  '</div>';
+}
+
+function matchRow(m){
+  var h = heroOf(m.hero_id);
+  var win = isWin(m);
+  var party = (m.party_size || 0) > 1;
+  var tag = (isTurbo(m) ? '<span class="tag">turbo</span>' : isRanked(m) ? '<span class="tag">ranked</span>' : '') +
+            (party ? '<span class="tag p">пати ' + m.party_size + '</span>' : '');
+  return '<div class="mrow ' + (win ? 'win' : 'loss') + '">' +
+    (h.img ? '<img class="hero" src="' + esc(h.img) + '" alt="" loading="lazy">' : '') +
+    '<div class="mhero">' + esc(h.name) + tag +
+      '<div class="muted">' + (m.kills || 0) + '/' + (m.deaths || 0) + '/' + (m.assists || 0) +
+      ' · ' + Math.round(m.gold_per_min || 0) + ' GPM</div></div>' +
+    '<div class="mres">' + (win ? 'Победа' : 'Поражение') +
+      '<div class="muted">' + fmtDur(m.duration) + ' · ' + ago(m.start_time) + '</div></div>' +
+  '</div>';
+}
+
+function matchesCard(win){
+  var head = '<div class="card"><h2>Матчи окна</h2>';
+  if(!win.length) return head + '<div class="muted">Нет данных</div></div>';
+  var first = win.slice(0, SHOW_MATCHES).map(matchRow).join('');
+  var rest = win.slice(SHOW_MATCHES);
+  return head + '<div class="list">' + first + '</div>' +
+    (rest.length
+      ? '<details><summary>Показать остальные ' + rest.length + '</summary>' +
+        '<div class="list" style="margin-top:6px">' + rest.map(matchRow).join('') + '</div></details>'
+      : '') +
+  '</div>';
+}
+
+function heroesAllCard(heroList){
+  var head = '<div class="card"><h2>Топ-5 героев за всё время</h2>';
+  if(!Array.isArray(heroList) || !heroList.length) return head + '<div class="muted">Нет данных</div></div>';
+  var top = heroList.slice().sort(function(x, y){ return (y.games || 0) - (x.games || 0); }).slice(0, 5);
+  var rows = top.map(function(h){
+    var hero = heroOf(h.hero_id);
+    var games = h.games || 0, w = h.win || 0;
+    return '<div class="mrow">' +
+      (hero.img ? '<img class="hero" src="' + esc(hero.img) + '" alt="" loading="lazy">' : '') +
+      '<div class="mhero">' + esc(hero.name) +
+        '<div class="muted">' + games + ' игр · ' + w + ' побед</div></div>' +
+      '<div class="mres">' + pct(games ? w / games : 0) + '<div class="muted">винрейт</div></div>' +
+    '</div>';
+  }).join('');
+  return head + '<div class="list">' + rows + '</div></div>';
+}
+
+function actionsCard(){
+  return '<div class="actions">' +
+    '<button class="ghost" type="button" id="copy">Скопировать итог</button>' +
+    '<button class="ghost" type="button" id="share">Ссылка на проверку</button>' +
+    '<button class="ghost" type="button" id="parse">Обновить парсинг</button>' +
+  '</div>';
+}
+
+function render(p, matches, wl, heroList, note){
+  var a = analyze(matches, wl, heroList);
+  STATE = {p:p, a:a};
+  var win = pickWindow(matches).win;
+  return playerCard(p, a, note) +
+         verdictCard(a) +
+         metricsCard(a) +
+         poolCard(a, win) +
+         activityCard(a) +
+         matchesCard(win) +
+         heroesAllCard(heroList) +
+         actionsCard();
+}
+
+/* ───── действия ───── */
+function summaryText(p, a){
+  var prof = p.profile || {};
+  var gM = null, kM = null;
+  for(var i = 0; i < a.metrics.length; i++){
+    if(a.metrics[i].key === 'gpm') gM = a.metrics[i];
+    if(a.metrics[i].key === 'kda') kM = a.metrics[i];
+  }
+  return [
+    'Dota 2 · ' + (prof.personaname || 'игрок') + ' (ID ' + (prof.account_id == null ? '—' : prof.account_id) + ')',
+    'Окно ' + a.n + ' матчей: винрейт ' + pct(a.wr) + ' против ' + pct(a.baseWr) + ' ' + a.baseSrc,
+    'p = ' + pTxt(a.pWin) + ' · подтверждений ' + a.conf + ' из 4',
+    'Вердикт: ' + a.label + ' (' + a.score + '/100)',
+    a.verdict,
+    'GPM ' + (gM ? gM.ratio.toFixed(2) + '×' : '—') + ' · KDA ' + (kM ? kM.ratio.toFixed(2) + '×' : '—')
+  ].join('\n');
+}
+function fallbackCopy(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  return ok;
+}
+function copyText(txt){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(txt).then(function(){ return true; },
+      function(){ return fallbackCopy(txt); });
+  }
+  return Promise.resolve(fallbackCopy(txt));
+}
+function bindActions(id){
+  var c = byId('copy');
+  if(c) c.onclick = function(){
+    if(!STATE) return;
+    copyText(summaryText(STATE.p, STATE.a)).then(function(ok){
+      c.textContent = ok ? 'Скопировано' : 'Не вышло';
+      setTimeout(function(){ c.textContent = 'Скопировать итог'; }, 1600);
+    });
+  };
+  var sh = byId('share');
+  if(sh) sh.onclick = function(){
+    var url = location.origin + location.pathname + '#id=' + id;
+    copyText(url).then(function(ok){
+      sh.textContent = ok ? 'Ссылка скопирована' : 'Не вышло';
+      setTimeout(function(){ sh.textContent = 'Ссылка на проверку'; }, 1600);
+    });
+  };
+  var pa = byId('parse');
+  if(pa) pa.onclick = function(){
+    pa.disabled = true;
+    pa.textContent = 'Запрашиваю парсинг…';
+    request('/players/' + id + '/refresh', {method:'POST'}).then(function(){
+      pa.textContent = 'Запрос отправлен — повторите через минуту';
+    }, function(e){
+      pa.textContent = 'Не вышло: ' + ((e && e.message) || e);
+    });
+  };
+}
+
+/* ───── история ───── */
+function pushHistory(id, label){
+  var h = readLS(NS + '.hist', []);
+  if(!Array.isArray(h)) h = [];
+  h = h.filter(function(x){ return x && x.id !== id; });
+  h.unshift({id:id, label:label});
+  writeLS(NS + '.hist', h.slice(0, 6));
+  renderChips();
+}
+function renderChips(){
+  var box = byId('chips');
+  if(!box) return;
+  var h = readLS(NS + '.hist', []);
+  if(!Array.isArray(h) || !h.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<span class="chip-h">Недавние</span>' + h.map(function(x){
+    return '<button class="chip" type="button" data-id="' + esc(x.id) + '">' + esc(x.label) + '</button>';
+  }).join('');
+}
+
+/* ───── запуск ───── */
+function loadingHTML(){
+  return '<div class="card"><div class="spin"><i></i><div>' +
+    '<b>Загружаю профиль и историю</b>' +
+    '<div class="muted">Профиль, матчи, статистика — параллельно</div>' +
+  '</div></div></div>';
+}
+function errorHTML(msg){
+  return '<div class="card err"><b>Не вышло:</b> ' + esc(msg) +
+    '<div class="hint">Профиль должен быть открыт в Dota 2 → Настройки → Социальные.</div></div>';
+}
+
+function run(raw){
+  if(RUNNING) return Promise.resolve();
+  RUNNING = true;
+
+  var input = byId('q'), btn = byId('go'), out = byId('out');
+  var q = String(raw == null ? (input ? input.value : '') : raw).replace(/^\s+|\s+$/g, '');
+
+  if(!q){
+    RUNNING = false;
+    if(input) input.focus();
+    return Promise.resolve();
+  }
+
+  if(btn) btn.disabled = true;
+  if(out) out.innerHTML = loadingHTML();
+  var started = Date.now();
+  var id = null;
+
+  return loadHeroes().catch(function(){ HEROES = HEROES || {}; })
+  .then(function(){ return resolveAccount(q); })
+  .then(function(resolved){
+    id = resolved.id;
+    return Promise.all([
+      request('/players/' + id),
+      request('/players/' + id + '/matches?limit=' + FETCH_LIMIT),
+      request('/players/' + id + '/wl').catch(function(){ return null; }),
+      request('/players/' + id + '/heroes').catch(function(){ return null; })
+    ]).then(function(arr){
+      return {resolved:resolved, p:arr[0], matches:arr[1], wl:arr[2], heroes:arr[3]};
+    });
+  }).then(function(d){
+    var p = d.p;
+    if(p && p.error) throw new Error(String(p.error));
+    if(!p || !p.profile) throw new Error('OpenDota не знает такой аккаунт. Проверьте ссылку или SteamID.');
+
+    var list = Array.isArray(d.matches)
+      ? d.matches.filter(function(m){ return m && m.hero_id && m.start_time; })
+      : [];
+
+    if(!list.length){
+      throw new Error('У аккаунта нет доступных матчей. Проверьте, что в Dota 2 включено «Открывать данные матчей».');
+    }
+
+    LAST_DIAG = {ok:true, id:id, matches:list.length, ts:Math.floor(Date.now() / 1000)};
+
+    if(out) out.innerHTML = render(p, list, d.wl || {}, d.heroes, d.resolved.note);
+    bindActions(id);
+
+    pushHistory(id, p.profile.personaname || ('ID ' + id));
+    try{
+      if(location.hash !== '#id=' + id) history.replaceState(null, '', '#id=' + id);
+    }catch(e){}
+    try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(e){ window.scrollTo(0, 0); }
+  }).catch(function(e){
+    var msg = (e && e.message) ? e.message : String(e);
+    LAST_DIAG = {ok:false, error:msg, ts:Math.floor(Date.now() / 1000)};
+    if(out) out.innerHTML = errorHTML(msg);
+    if(window.console && console.error) console.error('[dota-check]', e);
+  }).then(function(){
+    var wait = 300 - (Date.now() - started);
+    return wait > 0 ? sleep(wait) : null;
+  }).then(function(){
+    RUNNING = false;
+    if(btn) btn.disabled = false;
+  });
+}
+window.__dcRun = run;
+
+/* ───── события ───── */
+function bind(){
+  var form = byId('form'), input = byId('q'), out = byId('out');
+  if(!form || !input || !out) return;
+
+  form.addEventListener('submit', function(e){ e.preventDefault(); run(); });
+
+  var chips = byId('chips');
+  if(chips){
+    chips.addEventListener('click', function(e){
+      var t = e.target;
+      while(t && t !== chips && !(t.className && String(t.className).indexOf('chip') >= 0)){
+        t = t.parentNode;
+      }
+      if(!t || !t.getAttribute) return;
+      var idv = t.getAttribute('data-id');
+      if(!idv) return;
+      input.value = idv;
+      run(idv);
+    });
+  }
+
+  var db = byId('diagbtn');
+  if(db) db.onclick = function(){
+    var box = byId('bootwarn');
+    var errs = (window.__dcErr && window.__dcErr.length) ? window.__dcErr.join(' | ') : 'нет';
+    var info = 'Версия ' + VERSION +
+      ' · booted: ' + (window.__dcBooted ? 'да' : 'нет') +
+      ' · героев: ' + (HEROES ? Object.keys(HEROES).length : 0) +
+      ' · ошибки JS: ' + errs +
+      ' · последний запрос: ' + (LAST_DIAG ? JSON.stringify(LAST_DIAG) : 'нет') +
+      ' · fetch: ' + (typeof window.fetch === 'function' ? 'есть' : 'НЕТ');
+    byId('diag').innerHTML = '<div class="card muted" style="overflow-wrap:anywhere">' + esc(info) + '</div>';
+  };
+
+  renderChips();
+
+  var m = location.hash.match(/id=(\d{1,10})/);
+  if(m){ input.value = m[1]; run(m[1]); }
+
+  window.__dcBooted = true;
+  if(box_hide()) {}
+  function box_hide(){
+    var b = byId('bootwarn');
+    if(b) b.style.display = 'none';
+    return true;
+  }
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', bind);
+} else {
+  bind();
+}
+window.__dcBooted = window.__dcBooted || false;
+
+})();
+</script>
+<script>
+/* контрольный скрипт: если основной не доехал — покажет плашку */
+if(!window.__dcBooted){
+  var b = document.getElementById('bootwarn');
+  if(b){
+    b.style.display = 'block';
+    if(!(window.__dcErr && window.__dcErr.length)){
+      b.innerHTML = '<b>Основной скрипт не запустился.</b><br>' +
+        'Файл сохранён не целиком — последняя строка должна быть &lt;/html&gt;. ' +
+        'Проверьте raw-файл на GitHub и откройте страницу с ?v=4.';
+    }
+  }
+}
+</script>
+</body>
+</html>
