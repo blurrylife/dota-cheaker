@@ -1,0 +1,2582 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>Дота Чекер · Dota 2</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#0b0e14;--bg2:#10151f;--card:#141a24;--card2:#1b2330;--line:#263142;
+    --txt:#eef2f7;--muted:#8a99ad;--acc:#4a86ff;--acc2:#7b5cff;
+    --ok:#2ecc71;--warn:#f5a623;--bad:#ff4d4f;--turbo:#38bdf8;
+    --shadow:0 12px 32px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;color:var(--txt);
+    background:radial-gradient(1200px 500px at 50% -120px,rgba(74,134,255,.16),transparent 65%),
+               radial-gradient(900px 420px at 85% 0%,rgba(123,92,255,.10),transparent 60%),
+               var(--bg);
+    font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:0 14px 72px}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 6px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:52px;height:52px;flex:none}
+  .logo svg,.logo img{width:100%;height:100%;display:block;object-fit:contain}
+  .brand h1{font-size:18px;margin:0;letter-spacing:-.01em}
+  .ver{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;
+       border:1px solid var(--line);color:var(--muted);vertical-align:middle;margin-left:6px;background:var(--card)}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+
+  #bootwarn{display:none;background:#2a1416;border:1px solid var(--bad);border-radius:12px;
+            padding:12px 14px;margin:12px 0;font-size:13px;color:#f3d6d6;line-height:1.5}
+  #heroeswarn{display:none;background:#2a2216;border:1px solid var(--warn);border-radius:12px;
+              padding:10px 14px;margin:12px 0;font-size:13px;color:#f3e3c6;line-height:1.45}
+  #netwarn{display:none}
+  #netwarn:not(:empty){display:block}
+  .warnbanner{background:#2a2216;border:1px solid var(--warn);border-radius:12px;
+              padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.45;color:#f3e3c6}
+
+  .bar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(11,14,20,.88);backdrop-filter:blur(12px);
+    padding:10px 14px 10px;margin:0 -14px;border-bottom:1px solid rgba(38,49,66,.75)
+  }
+  .row{display:flex;gap:8px}
+  input{
+    flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--txt);font-size:15px;-webkit-appearance:none;appearance:none;
+    transition:border-color .15s,box-shadow .15s
+  }
+  input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(74,134,255,.18)}
+  button{
+    padding:12px 18px;border-radius:12px;border:0;
+    background:linear-gradient(135deg,var(--acc),#3569e0);color:#fff;
+    font-weight:700;font-size:14.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:transform .08s,opacity .15s
+  }
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.55;cursor:default}
+  button.ghost{
+    background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    font-weight:600;font-size:13px;padding:9px 13px;border-radius:10px
+  }
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .foot{margin-top:24px;text-align:center}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .chips:empty{display:none}
+  .chip-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .chip{
+    font:inherit;font-size:12.5px;padding:5px 11px;border-radius:99px;
+    background:var(--card);border:1px solid var(--line);color:#c8d3e2;cursor:pointer;
+    max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+  }
+  .chip:hover{border-color:var(--acc);color:#fff}
+
+  .card{
+    background:linear-gradient(180deg,rgba(27,35,48,.65),rgba(20,26,36,.95));
+    border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;
+    box-shadow:var(--shadow)
+  }
+  .card.refresh{border-style:dashed}
+  .card h2{
+    font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    margin:0 0 12px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+  }
+  .card h2 span{font-weight:600;letter-spacing:0;text-transform:none;font-size:11.5px;color:#7c8ba0}
+  .muted{color:var(--muted);font-size:13px}
+  .err{border-color:var(--bad)}
+
+  .hero-header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .avatar{width:72px;height:72px;border-radius:14px;object-fit:cover;background:var(--card2);
+          border:2px solid var(--line);flex:none}
+  .pinfo{flex:1;min-width:180px}
+  .name{font-size:21px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+  .meta-line{color:var(--muted);font-size:13px;margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+    padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:#d7e0ec
+  }
+  .pill.ok{border-color:rgba(46,204,113,.45);color:#7ef0ab;background:rgba(46,204,113,.1)}
+  .pill.warn{border-color:rgba(245,166,35,.45);color:#ffd180;background:rgba(245,166,35,.1)}
+  .pill.bad{border-color:rgba(255,77,79,.45);color:#ff9b9c;background:rgba(255,77,79,.1)}
+  .pill.turbo{border-color:rgba(56,189,248,.45);color:#7dd3fc;background:rgba(56,189,248,.1)}
+
+  .detector{
+    background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-top:14px
+  }
+  .det-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .det-verdict{font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .det-verdict.ok{color:var(--ok)} .det-verdict.warn{color:var(--warn)}
+  .det-verdict.bad{color:var(--bad)} .det-verdict.turbo{color:var(--turbo)}
+  .det-verdict.mid{color:var(--acc)}
+  .det-score{font-size:30px;font-weight:900;line-height:1}
+  .det-score span{font-size:13px;font-weight:600;color:var(--muted)}
+  .det-score.ok{color:var(--ok)} .det-score.warn{color:var(--warn)}
+  .det-score.bad{color:var(--bad)} .det-score.turbo{color:var(--turbo)}
+  .det-score.mid{color:var(--acc)}
+
+  .gauge-wrap{margin:12px 0 6px}
+  .gauge{
+    position:relative;height:12px;border-radius:99px;overflow:hidden;
+    background:linear-gradient(90deg,var(--ok) 0%,var(--ok) 36%,var(--warn) 44%,var(--warn) 66%,var(--bad) 76%,var(--bad) 100%);
+    opacity:.9
+  }
+  .gauge.skill{
+    background:linear-gradient(90deg,var(--bad) 0%,var(--bad) 25%,var(--warn) 40%,var(--warn) 60%,var(--ok) 78%,var(--ok) 100%)
+  }
+  .gauge-marker{
+    position:absolute;top:-3px;width:4px;height:18px;border-radius:2px;
+    background:#fff;box-shadow:0 0 8px rgba(0,0,0,.9),0 0 0 2px #0b0e14;
+    transform:translateX(-50%);transition:left .35s ease
+  }
+  .gauge-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:5px}
+
+  .verdict-desc{font-size:13.5px;color:#cdd7e5;margin-top:8px;line-height:1.45}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .stat{background:var(--card2);border:1px solid rgba(38,49,66,.7);border-radius:12px;padding:10px 11px}
+  .stat b{display:block;font-size:17px;line-height:1.15}
+  .stat span{font-size:11px;color:var(--muted);display:block;margin-top:3px}
+  .up{color:var(--bad)} .down{color:var(--ok)}
+
+  .highlights{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+  .hl{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .hl-k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .hl-v{font-size:20px;font-weight:800;margin:4px 0 2px}
+  .hl-s{font-size:12px;color:var(--muted)}
+
+  .list{display:flex;flex-direction:column;gap:7px}
+  .mrow{
+    display:flex;gap:10px;align-items:center;background:var(--card2);
+    border:1px solid rgba(38,49,66,.65);border-radius:11px;padding:8px 10px;
+    border-left:3px solid var(--line)
+  }
+  .mrow.win{border-left-color:var(--ok)} .mrow.loss{border-left-color:var(--bad)}
+  .mrow.yes{border-left-color:var(--bad)} .mrow.no{border-left-color:var(--ok)}
+  .mrow.neutral{border-left-color:var(--warn)}
+  .mrow img.hero{width:54px;height:31px;border-radius:6px;object-fit:cover;background:#0b0e12;flex:none}
+  .mhero{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+  .mhero .muted,.mres .muted{font-size:11.5px}
+  .mres{text-align:right;font-size:13px;white-space:nowrap;font-weight:600}
+  .bar-i{height:5px;border-radius:3px;background:#0b0e12;margin-top:5px;overflow:hidden}
+  .bar-i i{display:block;height:100%;background:var(--acc)}
+  .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:99px;
+       border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle}
+  .tag.new{border-color:var(--bad);color:#ff9b9c;background:rgba(255,77,79,.08)}
+  .tag.p{border-color:var(--warn);color:#ffd180;background:rgba(245,166,35,.08)}
+  .tag.r{border-color:rgba(74,134,255,.45);color:#9bbcff}
+
+  .cmp{display:grid;grid-template-columns:1.6fr 1fr 1fr .8fr;gap:6px;font-size:13px;align-items:center}
+  .cmp .h{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .cmp .n{color:#c8d3e2}
+  .cmp .v{text-align:right}
+
+  .id-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .id-box{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px}
+  .id-box span{display:block;color:var(--muted);font-size:10.5px;margin-bottom:2px}
+  .id-box code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#dce6f5;word-break:break-all}
+
+  details{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-top:10px}
+  summary{cursor:pointer;font-size:12.5px;color:#d7e0ec;font-weight:600}
+  ul.reasons{margin:8px 0 0;padding-left:18px;font-size:13px;color:#c8d3e2}
+  ul.reasons li{margin-bottom:5px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+
+  .spin{display:flex;gap:12px;align-items:center}
+  .spin i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);
+          border-top-color:var(--acc);animation:sp .8s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin i{animation:none}}
+
+  /* загрузка внутри карточки */
+  .slotbox{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+  .loadrow{display:flex;gap:12px;align-items:center}
+  .loadrow i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);
+             border-top-color:var(--acc);animation:sp .8s linear infinite;flex:none}
+  @media (prefers-reduced-motion:reduce){.loadrow i{animation:none}}
+  .prog{height:6px;border-radius:4px;background:#0b0e12;overflow:hidden;margin-top:10px}
+  .prog>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+  .prog.indet>i{width:35%;animation:indet 1.3s ease-in-out infinite}
+  @keyframes indet{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+  @media (prefers-reduced-motion:reduce){.prog.indet>i{animation:none;width:100%}}
+  .loadingline{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .loadingline i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);
+                 border-top-color:var(--acc);animation:sp .8s linear infinite;flex:none}
+  @media (prefers-reduced-motion:reduce){.loadingline i{animation:none}}
+
+  @media(max-width:560px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .highlights{grid-template-columns:1fr}
+    .id-grid{grid-template-columns:1fr}
+    .det-score{font-size:26px}
+  }
+  .rsteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}
+  .rstep{border:1px solid var(--line);border-radius:8px;padding:6px 3px;text-align:center;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+  .rstep small{display:block;font-size:10px}
+  .rstep.on{border-color:var(--acc);background:rgba(74,134,255,.18);color:inherit;font-weight:700}
+
+  /* этапы большой загрузки */
+  .lsteps{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+  .lstep{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted)}
+  .lstep i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex:none;
+           display:grid;place-items:center;font-size:9px;line-height:1;color:var(--ok);font-style:normal}
+  .lstep.done{color:#b9c6d8}
+  .lstep.done i{border-color:rgba(46,204,113,.6);background:rgba(46,204,113,.15)}
+  .lstep.done i::after{content:'✓'}
+  .lstep.now{color:var(--txt);font-weight:700}
+  .lstep.now i{border-color:var(--line);border-top-color:var(--acc);animation:sp .8s linear infinite}
+  .loadmeta{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--muted);margin-top:9px}
+
+  /* переключатель глубины разбора */
+  .seg{display:inline-flex;gap:4px;background:var(--card2);border:1px solid var(--line);
+       border-radius:10px;padding:3px;margin:0 0 12px}
+  .seg button{
+    background:transparent;border:0;color:var(--muted);font-weight:600;font-size:12.5px;
+    padding:6px 12px;border-radius:8px;cursor:pointer
+  }
+  .seg button.on{background:linear-gradient(135deg,var(--acc),#3569e0);color:#fff}
+
+  /* большая кнопка пересчёта */
+  .bigrow{margin-top:12px}
+  button.big{
+    width:100%;padding:16px 20px;font-size:16px;border-radius:14px;
+    background:linear-gradient(135deg,var(--acc2),var(--acc));letter-spacing:-.01em;
+    box-shadow:0 8px 22px rgba(74,134,255,.25)
+  }
+</style>
+<script>
+(function(){
+  window.__dcErr = [];
+  window.__dcBooted = false;
+  window.addEventListener('error', function(e){
+    var msg = (e && e.message) ? e.message : 'неизвестная ошибка';
+    var where = '';
+    if(e && e.lineno){ where = String(e.filename || '').split('/').pop() + ':' + e.lineno; }
+    window.__dcErr.push(msg + (where ? ' (' + where + ')' : ''));
+    var box = document.getElementById('bootwarn');
+    if(box){
+      box.innerHTML = '<b>Скрипт упал с ошибкой.</b><br><code>' + msg + '</code>' +
+        (where ? '<br><span style="opacity:.75">' + where + '</span>' : '');
+      box.style.display = 'block';
+    }
+  }, true);
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="logo" id="logoBox" role="img" aria-label="Смурфинг"></div>
+      <div>
+        <h1>Дота Чекер<span class="ver">v6.6.2</span></h1>
+        <p class="sub">Dota 2 · анализ профиля · OpenDota</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="bootwarn"><b>Скрипт не запустился.</b> Откройте страницу с <b>?v=16</b> на конце адреса.</div>
+  <div id="heroeswarn"></div>
+
+  <div class="bar">
+    <form id="form" class="row" autocomplete="off">
+      <input id="q" type="search" enterkeyhint="search" spellcheck="false"
+             placeholder="SteamID64, SteamID32, ссылка Steam/Dotabuff/OpenDota или ник" aria-label="Профиль Steam">
+      <button id="go" type="submit">Проверить</button>
+    </form>
+    <div class="hint">Работает с SteamID64, account_id, [U:1:…], ссылками /profiles/…, dotabuff, opendota, stratz и ником.</div>
+  </div>
+
+  <div id="chips" class="chips"></div>
+  <div id="netwarn"></div>
+  <div id="out"></div>
+
+  <div class="actions">
+    <button class="ghost" type="button" id="diagbtn">Диагностика</button>
+  </div>
+  <div id="diag"></div>
+
+  <div class="hint foot">Профиль должен быть открыт в Dota 2 → Настройки → Социальные → «Открывать данные матчей».</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var VERSION   = '6.6.2';
+var API       = 'https://dota-checker-proxy.kotuka6apmotuk.workers.dev/api';
+var CDN       = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
+var RANK      = ['—','Рекрут','Страж','Рыцарь','Герой','Легенда','Властелин','Божество','Титан'];
+
+var LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4NzQgNzM0Ij4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZjA0NDE4Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZGYyZDEyIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxwYXRoIGQ9Ik0gODYwIDE5IEwgODUzIDEyIEwgODQ3IDkgTCA4MjkgOCBMIDc1NCAzOCBMIDY4OSA2MCBMIDY4MiA2NiBMIDY3NSA3OCBMIDY2NiAxMzggTCA2NjEgMTU2IEwgNjU3IDE2MCBMIDY1NCAxNjAgTCA2NDEgMTQ2IEwgNjIxIDEyOCBMIDU4NiAxMDQgTCA1NTUgODkgTCA1MjYgODIgTCA0OTggODIgTCA0ODEgODUgTCA0NjIgOTEgTCA0NDEgMTAxIEwgNDAzIDEyNyBMIDM3NCAxNTUgTCAzNTYgMTc1IEwgMzQ0IDE3NCBMIDMzMyAxNjggTCAzMjggMTYzIEwgMzI0IDE1NSBMIDMxNiAxMjMgTCAzMTEgMTEyIEwgMzAyIDEwMyBMIDI5NCA5OSBMIDE2MiA4MSBMIDE0NCA4MSBMIDEzMiA4NiBMIDEyNiA5MiBMIDEyMyA5OCBMIDEyMiAxMTMgTCAxMzMgMTQ4IEwgMTUzIDE5MiBMIDE3NyAyMzIgTCAyMDIgMjY1IEwgMjYxIDMyNSBMIDI4MiAzNDQgTCAyODMgMzY3IEwgMjc3IDM2NyBMIDI1OSAzNTMgTCAyMjIgMzE5IEwgMTk4IDI5NCBMIDE4OSAyODkgTCAxODAgMjg5IEwgMTc0IDI5MiBMIDE2OCAyOTkgTCAxNjUgMzA2IEwgMTYyIDM5NCBMIDE2MCAzOTYgTCAxMzggMzk1IEwgMTI2IDM5MiBMIDExMiAzODYgTCAxMDAgMzc4IEwgODYgMzY1IEwgNjMgMzMzIEwgNTUgMzI1IEwgNDggMzIyIEwgNDMgMzIyIEwgMzUgMzI1IEwgMjggMzMyIEwgMjAgMzQ3IEwgMTMgMzcwIEwgOCA0MDMgTCA4IDQ0NCBMIDEyIDQ3NCBMIDE5IDQ5OSBMIDMwIDUyMiBMIDQzIDUzOCBMIDUyIDU0NCBMIDYwIDU0NiBMIDExOCA1NDUgTCAxNzEgNTQyIEwgMTcxIDUzNCBMIDE2NyA1MTEgTCAxNjcgNDg0IEwgMTY5IDQ2OSBMIDE3MiA0NjggTCAxNzQgNDcwIEwgMTg0IDUxMyBMIDE5NyA1NDggTCAyMTQgNTc1IEwgMjM4IDYwNSBMIDI2NCA2MzAgTCAyOTAgNjUwIEwgMzI1IDY3MSBMIDQxMCA3MTAgTCA0NDYgNzI1IEwgNDU0IDcyNSBMIDQ2NSA3MTkgTCA0OTMgNjkyIEwgNTE1IDY2NiBMIDUxNiA2NTkgTCA0ODIgNjIyIEwgNDM4IDU2OSBMIDQwMiA1MjEgTCAzNzQgNDc5IEwgMzQ5IDQzNSBMIDMzMiA0MDAgTCAzMjYgMzc4IEwgMzI2IDM1MiBMIDMzMSAzMjggTCAzMzggMzA3IEwgMzUyIDI3NSBMIDM3NiAyMjkgTCA0MDIgMTk0IEwgNDIyIDE3NCBMIDQzNyAxNjIgTCA0NjEgMTQ4IEwgNDk0IDEzNyBMIDUyNSAxMzYgTCA1NTUgMTQ0IEwgNTgxIDE1OCBMIDYwMyAxNzUgTCA2MjQgMTk0IEwgNjI3IDIwMSBMIDY1MSAyMzIgTCA2NjUgMjU1IEwgNjc5IDI4NSBMIDY4NiAzMDUgTCA2OTMgMzQyIEwgNjkzIDM2MyBMIDY5MSAzNzYgTCA2ODcgMzkxIEwgNjgwIDQwOCBMIDY1NyA0NTMgTCA2NDggNDY3IEwgNjQ1IDQ2OCBMIDY0NCA0NjUgTCA2NDYgNDU1IEwgNjYyIDQxNCBMIDY3MiAzODMgTCA2NzQgMzcxIEwgNjczIDM0NSBMIDY2NyAzMjIgTCA2NTMgMjkwIEwgNjI2IDI0MiBMIDYwNCAyMDkgTCA1OTUgMjA0IEwgNTg4IDIwNCBMIDU4MiAyMDcgTCA1MTggMjg2IEwgNTE0IDI4NiBMIDQ1MiAyMTIgTCA0NDQgMjA1IEwgNDM0IDIwNCBMIDQyNiAyMTAgTCAzOTYgMjY0IEwgMzg5IDI3NCBMIDM4NCAyODUgTCAzNjEgMzI0IEwgMzUyIDM0MiBMIDM0OCAzNTUgTCAzNDggMzc2IEwgMzUzIDM5MyBMIDM4OCA0NjUgTCA0MTIgNTA2IEwgNDUyIDU2NCBMIDQ5MCA2MTAgTCA1MTAgNjMwIEwgNTIwIDYzNiBMIDUzNSA2MzcgTCA1NDUgNjMzIEwgNTgwIDYwNCBMIDYyMyA1NjEgTCA2NDggNTMyIEwgNjczIDQ5NyBMIDY3NiA0OTYgTCA2NzcgNDk5IEwgNjYzIDYxNyBMIDY2NCA2MjggTCA2NzAgNjQwIEwgNjc3IDY0NiBMIDY4OSA2NTEgTCA3NDIgNjU3IEwgNzg1IDY1NCBMIDc5NSA2NTIgTCA4MDkgNjQ2IEwgODE4IDYzOSBMIDgyNiA2MjggTCA4MjkgNjIxIEwgODU0IDUyMSBMIDg1NCA1MDggTCA4NDkgNDk1IEwgODQyIDQ4NiBMIDgzMCA0NzcgTCA4MzggNDIzIEwgODM4IDM5OSBMIDgzMSAzODMgTCA4MjUgMzc3IEwgODE1IDM3MSBMIDc3OSAzNjQgTCA3MzUgMzU5IEwgNzMzIDMxMiBMIDc2NyAyNzEgTCA3OTMgMjM2IEwgODIzIDE5MCBMIDg0MiAxNTQgTCA4NTMgMTI0IEwgODYzIDc1IEwgODY1IDU0IEwgODY1IDMyIFogTSA3NjMgNDk3IEwgNzY3IDUwMiBMIDc2NyA1MDcgTCA3NTIgNTgyIEwgNzQ2IDYwNCBMIDc0MyA2MDcgTCA3MzYgNjEwIEwgNzE4IDYxMiBMIDY5OCA2MTIgTCA2OTQgNjA4IEwgNjk0IDU5NSBMIDcwNCA1MDUgTCA3MDcgNTAxIEwgNzE1IDQ5OCBMIDc0OSA0OTUgWiBNIDI2MSA0MzAgTCAyNzUgNDI5IEwgMjkxIDQzNCBMIDMwNCA0NDUgTCAzMTIgNDYwIEwgMzEzIDQ3NiBMIDMwOCA0OTEgTCAzMDMgNDk4IEwgMjk1IDUwNSBMIDI3OSA1MTIgTCAyNjMgNTEyIEwgMjQ4IDUwNiBMIDIzNyA0OTYgTCAyMzEgNDg1IEwgMjI5IDQ3OCBMIDIyOSA0NjMgTCAyMzQgNDUwIEwgMjQ2IDQzNyBaIE0gNzI5IDQwMyBMIDczNSAzOTggTCA3NDIgMzk1IEwgNzU4IDM5NSBMIDc4NCAzOTggTCA3OTUgNDAzIEwgODAwIDQxMSBMIDgwMCA0MjEgTCA3OTMgNDU4IEwgNzg4IDQ2MCBMIDc2OSA0NTUgTCA3NDYgNDUzIEwgNzE0IDQ1NyBMIDcxMyA0NTIgTCA3MjQgNDE0IFogTSA1OTAgMjkxIEwgNjExIDMxNiBMIDY0MCAzNTUgTCA2NDcgMzY5IEwgNjQ3IDM4MiBMIDY0MCA0MDIgTCA2MjMgNDM5IEwgNjAyIDQ4MCBMIDU3NSA1MjcgTCA1NDQgNTcyIEwgNTI0IDU5MSBMIDUxNyA1OTEgTCA1MDcgNTgyIEwgNDg3IDU1OCBMIDQ2NiA1MzAgTCA0MzcgNDg3IEwgNDE5IDQ1NyBMIDM5MiA0MDQgTCAzODMgMzgwIEwgMzgyIDM3MCBMIDM4NSAzNjIgTCAzOTkgMzQ3IEwgNDQyIDI5NCBMIDQ0NiAyOTQgTCA1MDQgMzQ4IEwgNTEyIDM1MyBMIDUyMCAzNTMgTCA1MjQgMzUxIEwgNTgwIDI5NiBMIDU4NiAyOTEgWiBNIDUxMyA0MTQgTCA1MDYgNDE3IEwgNTAyIDQyMSBMIDQ5OSA0MjggTCA0OTkgNDY0IEwgNTAxIDQ2OSBMIDUwNyA0NzUgTCA1MTIgNDc3IEwgNTIwIDQ3NyBMIDUyNiA0NzQgTCA1MzIgNDY1IEwgNTMzIDQzMCBMIDUyNyA0MTggTCA1MTggNDE0IFogTSA0MjUgMzQzIEwgNDE5IDM0OSBMIDQxNiAzNTcgTCA0MTcgMzc0IEwgNDIzIDM5MCBMIDQyOSAzOTkgTCA0NDAgNDA5IEwgNDUyIDQxNCBMIDQ2MSA0MTQgTCA0NjcgNDEyIEwgNDc3IDQwMyBMIDQ4MSAzOTMgTCA0ODEgMzgwIEwgNDc4IDM3MCBMIDQ3NCAzNjMgTCA0NjQgMzUxIEwgNDUxIDM0MyBMIDQ0MSAzNDAgTCA0MzMgMzQwIFogTSA2MDUgMzQxIEwgNTkyIDMzOSBMIDU4MSAzNDIgTCA1NjYgMzUyIEwgNTU3IDM2NCBMIDU1MSAzODAgTCA1NTEgMzkyIEwgNTU2IDQwNCBMIDU2NCA0MTEgTCA1NjkgNDEzIEwgNTg2IDQxMiBMIDU5NiA0MDYgTCA2MDcgMzkzIEwgNjE1IDM3NCBMIDYxNiAzNTUgTCA2MTIgMzQ3IFogTSAxODEgMTI3IEwgMTg5IDEyNyBMIDI0MiAxMzYgTCAyNzIgMTM5IEwgMjc3IDE0MyBMIDMwMSAyMzQgTCAzMDUgMjQzIEwgMzExIDI1MCBMIDMxMCAyNTcgTCAzMDMgMjc0IEwgMjk5IDI4MCBMIDI5MyAyNzcgTCAyNzggMjY0IEwgMjM5IDIyNSBMIDIxMCAxOTEgTCAxOTYgMTcxIEwgMTgxIDE0MyBMIDE3OCAxMzUgTCAxNzggMTMwIFogTSA4MTUgNjcgTCA4MTYgNzUgTCA4MTEgOTQgTCA3OTggMTI2IEwgNzY2IDE3MiBMIDcyMSAyMjcgTCA3MDggMjQxIEwgNzA2IDI0MSBMIDY5OSAyMjYgTCA2ODYgMjA1IEwgNjg1IDE5OSBMIDY5MiAxODcgTCA2OTkgMTY2IEwgNzEwIDExOSBMIDcxMyAxMDAgTCA3MTkgOTUgTCA3NzIgODAgTCA4MTEgNjYgWiIgZmlsbD0idXJsKCNnKSIgZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiLz4KPC9zdmc+';
+
+var FETCH_LIMIT  = 400;
+var REQ_TIMEOUT  = 45000;
+var MATCH_FIELDS = ['match_id','hero_id','start_time','duration','game_mode','lobby_type','version',
+  'kills','deaths','assists','leaver_status','party_size','gold_per_min','xp_per_min',
+  'hero_damage','last_hits','player_slot','radiant_win']
+  .map(function(f){ return '&project=' + f; }).join('');
+var WINDOW       = 50;
+var SHOW_MATCHES = 10;
+var MIN_OLDER    = 20;
+var MIN_LIFE     = 200;
+var HERO_TTL     = 7 * 864e5;
+var NS           = 'dota-check.v13';
+var STEAM_BASE   = '76561197960265728';
+
+/* ── глубина парсинга (v6.5) ──
+   OpenDota: ~60 запросов/мин на /matches/{id}. PARSE_GAP 1050 мс ≈ 57/мин.
+   Раньше кандидаты брались только из УЖЕ распарсенных (version != null), и у большинства
+   аккаунтов их 5–15 — балл считался по 10 играм. Теперь кандидаты — все не-турбо матчи
+   по свежести, а недостающие метрики (варды/строения/простой) просто пропускаются. */
+var PARSE_MIN    = 20;   // меньше 20 разобранных матчей статистику не считаем надёжной
+var PARSE_N      = 20;
+var PARSE_ALT    = 40;
+var PARSE_GAP    = 1050;
+var BENCH_TTL    = 7 * 864e5;
+var BENCH_VER    = 2;       // v6.6: формат бенчмарка — массивы [{percentile,value}] -> {v:[],p:[]}
+var W_BENCH      = 0.75;    // вес бенчмарка героя против якоря роли (~70/30)
+var W_ANCH       = 0.25;
+var FRESH_N      = 10;      // последние N матчей окна получают повышенный вес
+var FRESH_W      = 1.5;
+var RUIN_WINDOW  = 100;
+var RUIN_DEEP_MIN = 10;     // меньше 10 распарсенных — глубокий слой в балл не идёт
+var RUIN_LIGHT_W = 0.65;
+var RUIN_DEEP_W  = 0.35;
+var RUIN_SHRINK_K = 15;     // усадка малых выборок: n/(n+15)
+var RUIN_FULL_AT = 0.35;    // доля испорченных игр, дающая 100 баллов руинометра
+var RUIN_TOP     = 5;       // сколько худших матчей показывать
+var MIN_SKILL_N  = 20;    // нужно разобранных матчей для «непредварительного» балла
+
+var HEROES = null, HERO_SRC = '', STATE = null, RUNNING = false, LAST_DIAG = null, RUN_TOKEN = 0;
+var SLOW_TOKEN = 0;
+var benchMem = {};
+
+/* ───── мелкие утилиты ───── */
+function byId(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' :
+           c === '"' ? '&quot;' : '&#39;';
+  });
+}
+function cap(x, lo, hi){ return x < lo ? lo : (x > hi ? hi : x); }
+function pct(v){ return (v == null || !isFinite(v)) ? '—' : Math.round(v * 100) + '%'; }
+function pTxt(v){
+  if(v == null || !isFinite(v)) return '—';
+  if(v < 0.0001) return '< 0.0001';
+  if(v < 0.001)  return '< 0.001';
+  return v.toFixed(4);
+}
+function pad2(n){ return n < 10 ? '0' + n : String(n); }
+function fmtDur(s){ s = s || 0; return Math.floor(s / 60) + ':' + pad2(s % 60); }
+function fmtDate(ts){
+  if(!ts) return '';
+  var d = new Date(ts * 1000);
+  return pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.' + d.getFullYear();
+}
+function ago(ts){
+  if(!ts) return '';
+  var d = Math.floor(Date.now() / 1000) - ts;
+  if(d < 60) return 'только что';
+  if(d < 3600) return Math.floor(d / 60) + ' мин назад';
+  if(d < 86400) return Math.floor(d / 3600) + ' ч назад';
+  var days = Math.floor(d / 86400);
+  if(days < 30) return days + ' дн назад';
+  return Math.floor(days / 30) + ' мес назад';
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function readLS(k, fb){
+  try{ var r = window.localStorage.getItem(k); return r ? JSON.parse(r) : fb; }
+  catch(e){ return fb; }
+}
+function writeLS(k, v){
+  try{ window.localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; }
+}
+function countKeys(o){
+  if(!o) return 0;
+  var n = 0;
+  for(var k in o){ if(Object.prototype.hasOwnProperty.call(o, k)) n++; }
+  return n;
+}
+
+/* точное сложение 17-значного base + account_id в строку */
+function idToSteam64(accId){
+  var a = STEAM_BASE.split('').reverse();
+  var b = String(accId).replace(/[^0-9]/g,'').split('').reverse();
+  var out = [], carry = 0, len = Math.max(a.length, b.length);
+  for(var i = 0; i < len; i++){
+    var s = (Number(a[i]) || 0) + (Number(b[i]) || 0) + carry;
+    out.push(s % 10);
+    carry = Math.floor(s / 10);
+  }
+  if(carry) out.push(carry);
+  return out.reverse().join('');
+}
+
+function isWin(m){ return (m.player_slot < 128) === !!m.radiant_win; }
+function isTurbo(m){ return !!m && m.game_mode === 23; }
+function isRanked(m){ return !isTurbo(m) && m.lobby_type === 7; }
+function wrOf(arr){
+  if(!arr || !arr.length) return null;
+  var w = 0;
+  for(var i = 0; i < arr.length; i++) if(isWin(arr[i])) w++;
+  return w / arr.length;
+}
+function median(vals){
+  if(!vals || !vals.length) return null;
+  var a = vals.slice().sort(function(x, y){ return x - y; });
+  var mid = Math.floor(a.length / 2);
+  return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+}
+function ncdf(z){
+  var t = 1 / (1 + 0.2316419 * Math.abs(z));
+  var d = 0.3989423 * Math.exp(-z * z / 2);
+  var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/* ───── сеть ───── */
+function request(path, init, attempt){
+  attempt = attempt || 0;
+  if(typeof window.fetch !== 'function'){
+    return Promise.reject(new Error('Браузер не поддерживает fetch.'));
+  }
+  var url = /^https?:\/\//i.test(path) ? path : (API + path);
+  var o = {method:'GET', cache:'no-store', credentials:'omit'};
+  if(init) for(var k in init){ if(Object.prototype.hasOwnProperty.call(init, k)) o[k] = init[k]; }
+
+  var ctrl = null, timer = null;
+  if(typeof window.AbortController === 'function'){
+    try{
+      ctrl = new window.AbortController();
+      o.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, REQ_TIMEOUT);
+    }catch(e){ ctrl = null; timer = null; }
+  }
+  function stop(){ if(timer){ clearTimeout(timer); timer = null; } }
+
+  return window.fetch(url, o).then(function(r){
+    if(r.status === 429){
+      if(attempt < 3){
+        stop();
+        return sleep(1600 * (attempt + 1) * (attempt + 1)).then(function(){ return request(path, init, attempt + 1); });
+      }
+      throw new Error('OpenDota ограничила частоту запросов (429). Подождите минуту.');
+    }
+    if(r.status === 404) throw new Error('Данные не найдены (404).');
+    if(!r.ok) throw new Error('Сервер ответил ошибкой ' + r.status + '.');
+    return r.json();
+  }).then(function(v){
+    stop(); return v;
+  }, function(e){
+    stop();
+    var name = (e && e.name) ? e.name : '';
+    if(name === 'AbortError'){
+      if(attempt < 1) return sleep(700).then(function(){ return request(path, init, attempt + 1); });
+      throw new Error('Сервер не ответил за ' + Math.round(REQ_TIMEOUT / 1000) + ' секунд. Нажмите «Проверить» ещё раз.');
+    }
+    if(e instanceof TypeError || name === 'TypeError'){
+      if(attempt < 1) return sleep(800).then(function(){ return request(path, init, attempt + 1); });
+      throw new Error('Нет связи с сервером. Проверьте интернет или блокировщик.');
+    }
+    throw e;
+  });
+}
+
+/* ───── герои ───── */
+function normalizeHeroes(data){
+  var map = {}, n = 0;
+  function add(id, name, loc){
+    id = Number(id);
+    if(!isFinite(id) || id <= 0) return;
+    var slug = String(name || '').replace(/^npc_dota_hero_/, '');
+    if(!slug) return;
+    map[id] = {name: loc || slug.replace(/_/g, ' '), img: CDN + slug + '.png', slug: slug};
+    n++;
+  }
+  if(Array.isArray(data)){
+    for(var i = 0; i < data.length; i++) if(data[i]) add(data[i].id, data[i].name, data[i].localized_name);
+  } else if(data && typeof data === 'object'){
+    for(var k in data){
+      if(Object.prototype.hasOwnProperty.call(data, k) && data[k]) add(data[k].id || k, data[k].name, data[k].localized_name);
+    }
+  }
+  return n ? map : null;
+}
+
+var HERO_SOURCES = [
+  '/heroes',
+  '/constants/heroes',
+  'https://raw.githubusercontent.com/odota/dotaconstants/master/build/heroes.json'
+];
+
+function loadHeroes(){
+  if(HEROES) return Promise.resolve(HEROES);
+  var cached = readLS(NS + '.heroes', null);
+  if(cached && cached.t && (Date.now() - cached.t) < HERO_TTL && cached.d && countKeys(cached.d) > 50){
+    HEROES = cached.d; HERO_SRC = 'localStorage';
+    return Promise.resolve(HEROES);
+  }
+  var idx = 0;
+  function next(){
+    if(idx >= HERO_SOURCES.length) return Promise.reject(new Error('Справочник героев недоступен.'));
+    var src = HERO_SOURCES[idx++];
+    return request(src).then(function(data){
+      var map = normalizeHeroes(data);
+      if(!map) throw new Error('пусто');
+      HEROES = map; HERO_SRC = src;
+      writeLS(NS + '.heroes', {t: Date.now(), d: map});
+      return map;
+    }).catch(next);
+  }
+  return next();
+}
+function heroOf(id){
+  return (HEROES && HEROES[id]) ? HEROES[id] : {name: 'Герой ' + id, img: '', slug: ''};
+}
+
+/* ───── разбор ввода ───── */
+function decSub(a, b){
+  a = String(a).replace(/[^0-9]/g, '');
+  b = String(b).replace(/[^0-9]/g, '');
+  if(!a || !b || a.length < b.length) return null;
+  var A = a.split('').reverse(), B = b.split('').reverse(), out = [], borrow = 0;
+  for(var i = 0; i < A.length; i++){
+    var d = (Number(A[i]) || 0) - (i < B.length ? (Number(B[i]) || 0) : 0) - borrow;
+    if(d < 0){ d += 10; borrow = 1; } else { borrow = 0; }
+    out.push(d);
+  }
+  if(borrow) return null;
+  while(out.length > 1 && out[out.length - 1] === 0) out.pop();
+  return out.reverse().join('');
+}
+function steam64ToId(s){
+  var v = String(s).replace(/[^0-9]/g, '');
+  if(v.length !== 17) return null;
+  var r = decSub(v, STEAM_BASE);
+  if(!r || r.length > 10) return null;
+  var n = Number(r);
+  return (isFinite(n) && n >= 0 && n <= 4294967295) ? n : null;
+}
+function needId(v){
+  if(v == null || !isFinite(v) || v < 0) throw new Error('Не удалось определить Steam ID.');
+  return v;
+}
+function searchByName(name){
+  return request('/search?q=' + encodeURIComponent(name)).then(function(list){
+    if(!Array.isArray(list) || !list.length){
+      throw new Error('По запросу «' + name + '» игрок не найден. Вставьте ссылку или SteamID.');
+    }
+    var first = list[0];
+    var note = list.length > 1 ? 'Поиск дал ' + list.length + ' профилей — взят: ' + (first.personaname || '—') + '.' : null;
+    return {id: needId(first.account_id), note: note};
+  });
+}
+function resolveAccount(raw){
+  var s = String(raw == null ? '' : raw).replace(/^\s+|\s+$/g, '');
+  if(!s) return Promise.reject(new Error('Пустой запрос'));
+  var m;
+
+  m = s.match(/(?:dotabuff|opendota|stratz)\.com\/players\/(\d{1,10})/i);
+  if(m) return Promise.resolve({id: Number(m[1])});
+
+  m = s.match(/profiles\/(\d{17})/);
+  if(m) return Promise.resolve({id: needId(steam64ToId(m[1]))});
+
+  m = s.match(/\[U:1:(\d+)\]/i);
+  if(m) return Promise.resolve({id: needId(Number(m[1]))});
+
+  m = s.match(/^STEAM_[0-5]:([01]):(\d+)$/i);
+  if(m) return Promise.resolve({id: needId(Number(m[2]) * 2 + Number(m[1]))});
+
+  if(/^\d{17}$/.test(s)) return Promise.resolve({id: needId(steam64ToId(s))});
+  if(/^\d{1,10}$/.test(s)) return Promise.resolve({id: Number(s)});
+
+  m = s.match(/(?:\/id\/|\/profiles\/)([^\/?#]+)/);
+  if(m) return searchByName(decodeURIComponent(m[1]));
+
+  return searchByName(s);
+}
+
+/* ───── кэш профиля ───── */
+function profileKey(id){ return NS + '.prof.' + id; }
+function saveProfileCache(id, d){
+  writeLS(profileKey(id), {t: Date.now(), p: d.p, m: d.m, wl: d.wl || null, h: d.h || null, n: d.n || ''});
+}
+function readProfileCache(id){
+  var c = readLS(profileKey(id), null);
+  if(!c || !c.p || !c.p.profile || !Array.isArray(c.m) || !c.m.length) return null;
+  return c;
+}
+function sameMatches(a, b){
+  if(!a || !b || a.length !== b.length) return false;
+  if(!a.length) return true;
+  return a[0].match_id === b[0].match_id && a[a.length - 1].match_id === b[b.length - 1].match_id;
+}
+
+/* ───── окно матчей ───── */
+function pickWindow(matches){
+  var all = (matches || []).filter(function(m){ return m && m.hero_id && m.start_time; });
+  var noTurbo = all.filter(function(m){ return !isTurbo(m); });
+  var ranked  = noTurbo.filter(isRanked);
+
+  var yearAgo = Math.floor(Date.now() / 1000) - 365 * 86400;
+  var rankedLastYear = ranked.filter(function(m){ return m.start_time >= yearAgo; });
+  var turboLastYear = all.filter(function(m){ return isTurbo(m) && m.start_time >= yearAgo; });
+
+  var src, srcMode = 'ranked';
+  if(ranked.length >= 20){
+    src = ranked; srcMode = 'ranked';
+  } else if(noTurbo.length >= 20 || noTurbo.length === all.length){
+    src = noTurbo; srcMode = 'all_no_turbo';
+  } else {
+    src = all; srcMode = 'fallback_turbo';
+  }
+
+  var isTurboPlayer = rankedLastYear.length === 0 && turboLastYear.length >= 10;
+
+  return {
+    all: all, noTurbo: noTurbo, ranked: ranked,
+    rankedLastYear: rankedLastYear.length,
+    turboLastYear: turboLastYear.length,
+    isTurboPlayer: isTurboPlayer,
+    src: src, srcMode: srcMode,
+    win: src.slice(0, WINDOW),
+    older: src.slice(WINDOW)
+  };
+}
+
+/* ───── метрики (быстрая фаза) ───── */
+function avgField(arr, field){
+  var sum = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var v = arr[i][field];
+    if(typeof v === 'number' && isFinite(v)){ sum += v; n++; }
+  }
+  return n ? {avg: sum / n, n: n} : null;
+}
+function avgHeroDmgPerMin(arr){
+  var sum = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    if(typeof m.hero_damage === 'number' && m.hero_damage > 0 && m.duration > 0){
+      sum += m.hero_damage / (m.duration / 60); n++;
+    }
+  }
+  return n ? {avg: sum / n, n: n} : null;
+}
+function avgLastHitsPerMin(arr){
+  var sum = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    if(typeof m.last_hits === 'number' && m.duration > 0){
+      sum += m.last_hits / (m.duration / 60); n++;
+    }
+  }
+  return n ? {avg: sum / n, n: n} : null;
+}
+function matchKdaStats(arr){
+  var vals = [];
+  for(var i = 0; i < arr.length; i++){
+    var m = arr[i];
+    if(typeof m.kills === 'number' && typeof m.deaths === 'number' && typeof m.assists === 'number'){
+      vals.push((m.kills + m.assists) / Math.max(1, m.deaths));
+    }
+  }
+  return vals.length ? {avg: median(vals), n: vals.length} : null;
+}
+function buildMetrics(win, older){
+  var out = [];
+  if(!win.length || !older.length) return out;
+  function add(key, label, w, o, fmt){
+    if(!w || !o || !w.n || !o.n || !isFinite(w.avg) || !isFinite(o.avg) || o.avg <= 0) return;
+    out.push({key:key, label:label, w:w.avg, h:o.avg, hN:o.n, ratio:w.avg / o.avg, fmt:fmt});
+  }
+  var r0 = function(v){ return String(Math.round(v)); };
+  var r2 = function(v){ return v.toFixed(2); };
+  add('gpm', 'GPM',                 avgField(win,'gold_per_min'), avgField(older,'gold_per_min'), r0);
+  add('xpm', 'XPM',                 avgField(win,'xp_per_min'),   avgField(older,'xp_per_min'),   r0);
+  add('kda', 'KDA (медиана)',       matchKdaStats(win),           matchKdaStats(older),           r2);
+  add('hd',  'Урон по героям /мин', avgHeroDmgPerMin(win),        avgHeroDmgPerMin(older),        r0);
+  add('lh',  'Ластхиты /мин',       avgLastHitsPerMin(win),       avgLastHitsPerMin(older),       r0);
+  return out;
+}
+
+function calcStreaks(arr){
+  var maxW = 0, maxL = 0, curW = 0, curL = 0;
+  var wStart = 0, wEnd = 0, lStart = 0, lEnd = 0;
+  var bestWS = 0, bestWE = 0, bestLS = 0, bestLE = 0;
+  for(var i = arr.length - 1; i >= 0; i--){
+    var m = arr[i];
+    if(isWin(m)){
+      if(curW === 0) wStart = m.start_time;
+      curW++; wEnd = m.start_time;
+      curL = 0;
+      if(curW > maxW){ maxW = curW; bestWS = wStart; bestWE = wEnd; }
+    } else {
+      if(curL === 0) lStart = m.start_time;
+      curL++; lEnd = m.start_time;
+      curW = 0;
+      if(curL > maxL){ maxL = curL; bestLS = lStart; bestLE = lEnd; }
+    }
+  }
+  return {maxW:maxW, bestWS:bestWS, bestWE:bestWE, maxL:maxL, bestLS:bestLS, bestLE:bestLE};
+}
+
+function pool(arr){
+  var map = {}, out = [], i, m, e;
+  for(i = 0; i < arr.length; i++){
+    m = arr[i];
+    if(!map[m.hero_id]) map[m.hero_id] = {hero_id:m.hero_id, games:0, wins:0, k:0, d:0, a:0, gpm:0};
+    e = map[m.hero_id];
+    e.games++; if(isWin(m)) e.wins++;
+    e.k += m.kills || 0; e.d += m.deaths || 0; e.a += m.assists || 0;
+    e.gpm += m.gold_per_min || 0;
+  }
+  for(var key in map){
+    if(!Object.prototype.hasOwnProperty.call(map, key)) continue;
+    e = map[key];
+    out.push({hero_id:e.hero_id, games:e.games, wins:e.wins, wr:e.games ? e.wins/e.games : 0,
+              kda:(e.k+e.a)/Math.max(1,e.d), gpm:e.gpm/e.games});
+  }
+  out.sort(function(x, y){ return (y.games - x.games) || (y.wr - x.wr); });
+  return out;
+}
+
+function calcActivityGaps(src){
+  var maxGap = 0, gapAfterWin = null, intervals = [];
+  for(var i = 0; i < src.length - 1; i++){
+    var t1 = src[i].start_time, t2 = src[i + 1].start_time;
+    if(!t1 || !t2) continue;
+    var diffDays = Math.max(0, (t1 - t2) / 86400);
+    intervals.push(diffDays);
+    if(i < WINDOW + 15 && diffDays > maxGap) maxGap = diffDays;
+  }
+  if(src.length > WINDOW && src[WINDOW - 1] && src[WINDOW]){
+    gapAfterWin = Math.max(0, (src[WINDOW - 1].start_time - src[WINDOW].start_time) / 86400);
+  }
+  return {
+    gapDays: gapAfterWin != null ? gapAfterWin : (maxGap || null),
+    maxGapNearWin: maxGap,
+    medianInterval: median(intervals)
+  };
+}
+
+var RANK_EXPECTED_GAMES = [0, 80, 140, 220, 320, 450, 650, 900, 1200];
+
+/* ───── 1/3: смурф (быстрая фаза) ───── */
+function analyze(p, matches, wl, heroList){
+  var res = {
+    n:0, wr:null, longWr:null, baseWr:null, baseN:0, baseSrc:'—', srcMode:'ranked',
+    tier: Math.floor(((p && p.rank_tier) || 0) / 10),
+    lifeWr:null, lifeGames:0, rankedInFetch:0,
+    pWin:null, z:null,
+    score:0, cls:'ok', label:'', verdict:'', badge:'',
+    whyOk:[], caveats:[], rows:[], metrics:[],
+    conf:0, gapDays:null, maxGapNearWin:null, medianInterval:null,
+    perMonth:null, fetchSpan:null, fetchN:0,
+    foreignShare:null, refMap:null, refTotal:0,
+    partyShare:null, partyKnown:0, soloWr:null, soloN:0, partyWr:null, partyN:0,
+    turboExcluded:0, isTurboPlayer:false,
+    streaks:null, sigHero:null
+  };
+
+  var packed = pickWindow(matches);
+  res.turboExcluded = packed.all.length - packed.noTurbo.length;
+  res.srcMode = packed.srcMode;
+  res.rankedInFetch = packed.ranked.length;
+  res.isTurboPlayer = packed.isTurboPlayer;
+
+  var lifeW = (wl && wl.win) || 0;
+  var lifeL = (wl && wl.lose) || 0;
+  res.lifeGames = lifeW + lifeL;
+  res.lifeWr = res.lifeGames ? lifeW / res.lifeGames : null;
+
+  if(Array.isArray(heroList) && heroList.length){
+    var sortedH = heroList.slice().sort(function(a, b){ return (b.games || 0) - (a.games || 0); });
+    if(sortedH[0] && sortedH[0].games){
+      res.sigHero = {
+        hero_id: sortedH[0].hero_id,
+        games: sortedH[0].games,
+        win: sortedH[0].win || 0,
+        wr: (sortedH[0].win || 0) / sortedH[0].games,
+        share: res.lifeGames ? sortedH[0].games / res.lifeGames : null
+      };
+    }
+  }
+
+  var turboOnly = packed.all.length > 0 && packed.noTurbo.length === 0;
+  if(turboOnly) res.isTurboPlayer = true;
+
+  if(!turboOnly && packed.all.length < 10){
+    res.cls = 'warn'; res.label = 'Недостаточно данных'; res.badge = 'Мало матчей';
+    res.score = 0;
+    res.verdict = 'Открытых матчей слишком мало для оценки. Проверьте настройки приватности в Dota 2.';
+    return res;
+  }
+
+  if(turboOnly || packed.isTurboPlayer){
+    res.cls = 'turbo'; res.label = 'Турбовоин'; res.badge = 'Не ранкед';
+    res.score = 0;
+    res.n = packed.all.slice(0, WINDOW).length;
+    res.wr = wrOf(packed.all.slice(0, WINDOW));
+    res.streaks = calcStreaks(packed.all);
+    res.verdict = 'Турбовоин: статистика не про ранкед-игрока, поэтому смурфа не оцениваем.';
+    return res;
+  }
+
+  var win = packed.win, older = packed.older, src = packed.src;
+  res.n = win.length;
+  res.wr = wrOf(win);
+  res.longWr = wrOf(src);
+  res.streaks = calcStreaks(src);
+
+  var isFresh = (res.lifeGames > 0 && res.lifeGames < MIN_LIFE) || (older.length < MIN_OLDER);
+  var olderWr = older.length >= MIN_OLDER ? wrOf(older) : null;
+  var baseWr = (!isFresh && olderWr != null) ? olderWr : 0.50;
+  var baseSrc = (!isFresh && olderWr != null) ? ('по прошлым ' + older.length + ' играм') : 'базовые 50%';
+  res.baseWr = baseWr; res.baseN = older.length; res.baseSrc = baseSrc;
+
+  var se = Math.sqrt(baseWr * (1 - baseWr) / res.n);
+  res.z = se > 0 ? (res.wr - baseWr) / se : 0;
+  res.pWin = res.wr > baseWr ? (2 * (1 - ncdf(Math.abs(res.z)))) : 1;
+  var pv = res.pWin;
+
+  var known = win.filter(function(m){ return m.party_size != null; });
+  var soloArr = known.filter(function(m){ return m.party_size === 1; });
+  var partyArr = known.filter(function(m){ return m.party_size > 1; });
+  res.partyKnown = known.length;
+  res.soloN = soloArr.length; res.partyN = partyArr.length;
+  res.soloWr = wrOf(soloArr); res.partyWr = wrOf(partyArr);
+  res.partyShare = known.length ? partyArr.length / known.length : null;
+
+  var s = 0;
+  var sig = {rankGames:false, longWr:false, streakOrJump:false, metrics:false, foreign:false, party:false, dormancy:false};
+
+  var expected = RANK_EXPECTED_GAMES[cap(res.tier, 0, 8)] || 0;
+  var rankGamesOk = true;
+  if(res.tier >= 3 && res.lifeGames > 0 && expected > 0){
+    if(res.lifeGames < expected * 0.5){
+      sig.rankGames = true; rankGamesOk = false; s += 30;
+    } else if(res.lifeGames < expected * 0.8){
+      sig.rankGames = true; rankGamesOk = false; s += 16;
+    } else if(res.lifeGames >= expected * 2){
+      s -= 8;
+      res.whyOk.push('Огромная история (' + res.lifeGames + ' игр) полностью соответствует медали ' + RANK[res.tier]);
+    } else {
+      res.whyOk.push('Количество матчей (' + res.lifeGames + ') соответствует рангу ' + RANK[res.tier]);
+    }
+  }
+
+  if(src.length >= 60 && res.longWr != null){
+    if(res.longWr >= 0.65){ sig.longWr = true; s += 28; }
+    else if(res.longWr >= 0.60){ sig.longWr = true; s += 18; }
+    else if(res.longWr <= 0.53){
+      s -= 8;
+      res.whyOk.push('Долгий винрейт спокойный (' + pct(res.longWr) + ' за ' + src.length + ' игр)');
+    }
+  } else if(isFresh && res.wr >= 0.65 && res.n >= 20){
+    sig.longWr = true; s += 32;
+  }
+
+  if(!isFresh){
+    if(pv < 0.0005 && res.wr - baseWr >= 0.14){ sig.streakOrJump = true; s += 20; }
+    else if(pv < 0.01 && res.wr - baseWr >= 0.10){ sig.streakOrJump = true; s += 10; }
+    else { res.whyOk.push('Последнее окно (' + pct(res.wr) + ') не выбивается из истории аккаунта'); }
+  }
+
+  var metrics = buildMetrics(win, older);
+  res.metrics = metrics;
+  var R = {};
+  for(var mi = 0; mi < metrics.length; mi++) R[metrics[mi].key] = metrics[mi].ratio;
+  if(isFresh){
+    var kdaMed = matchKdaStats(win), gpmAvg = avgField(win, 'gold_per_min');
+    if(kdaMed && kdaMed.avg >= 4.5){ sig.metrics = true; s += 18; }
+    if(gpmAvg && gpmAvg.avg >= 580){ sig.metrics = true; s += 10; }
+  } else if(metrics.length){
+    var keys = ['gpm','xpm','kda','hd','lh'], up = 0;
+    for(var u = 0; u < keys.length; u++) if(R[keys[u]] != null && R[keys[u]] >= 1.15) up++;
+    if(up >= 3 || (R.gpm >= 1.15 && R.kda >= 1.25)){ sig.metrics = true; s += 20; }
+    else { res.whyOk.push('Личные показатели (GPM/KDA) стабильны относительно истории'); }
+  }
+
+  if(Array.isArray(heroList) && heroList.length && res.lifeGames >= 200){
+    var refMap = {}, refTotal = 0;
+    for(var hj = 0; hj < heroList.length; hj++){ refMap[heroList[hj].hero_id] = heroList[hj].games || 0; refTotal += (heroList[hj].games || 0); }
+    res.refMap = refMap; res.refTotal = refTotal;
+    var foreign = 0;
+    for(var wi = 0; wi < win.length; wi++) if(((refMap[win[wi].hero_id] || 0) / refTotal) < 0.02) foreign++;
+    res.foreignShare = foreign / win.length;
+    if(res.foreignShare >= 0.60){ sig.foreign = true; s += 16; }
+    else if(res.foreignShare <= 0.20){ res.whyOk.push('Играет на привычном пуле героев'); }
+  }
+
+  var boostSignal = false;
+  if(res.partyShare != null && res.partyShare >= 0.65 && res.wr >= 0.60){
+    sig.party = true; boostSignal = true; s += 12;
+  } else if(res.soloN >= 10 && res.soloWr != null && res.soloWr >= 0.68){
+    s += 14;
+  }
+
+  var act = calcActivityGaps(src);
+  res.gapDays = act.gapDays; res.maxGapNearWin = act.maxGapNearWin; res.medianInterval = act.medianInterval;
+  if(src.length >= 2){
+    res.fetchN = src.length;
+    res.fetchSpan = (src[0].start_time - src[src.length - 1].start_time) / 86400;
+    res.perMonth = src.length / Math.max(res.fetchSpan / 30.44, 0.5);
+  }
+  var maxGap = Math.max(res.gapDays || 0, res.maxGapNearWin || 0);
+  if(!isFresh && maxGap >= 180 && (sig.streakOrJump || sig.foreign)){
+    sig.dormancy = true; s += 14;
+  } else if(maxGap < 30){
+    res.whyOk.push('Стабильная активность без долгих простоев');
+  }
+
+  if(res.lifeGames >= 1000 && res.longWr != null && res.longWr < 0.54 && !sig.metrics && !sig.rankGames){
+    s = Math.min(s, 28);
+  }
+
+  var conf = 0;
+  for(var sk in sig) if(sig[sk]) conf++;
+  res.conf = conf;
+  res.score = Math.round(cap(s, 0, 100));
+
+  if(res.score >= 70){
+    res.cls = 'bad';
+    if(boostSignal && !isFresh){
+      res.label = 'Буст'; res.badge = 'Высокий риск';
+      res.verdict = 'Рейтинг аккаунта, похоже, поднимали с чужой помощью (высокий WR в пати и/или резкий скачок).';
+    } else {
+      res.label = 'Смурф'; res.badge = 'Высокий риск';
+      res.verdict = 'Игрок заметно сильнее своей медали: слишком высокий винрейт, мало игр для ранга или резкая смена уровня.';
+    }
+  } else if(res.score >= 40){
+    res.cls = 'warn'; res.label = 'Подозрительный'; res.badge = 'Под вопросом';
+    res.verdict = 'Есть аномалии (серия побед, метрики или пауза), но их недостаточно для уверенного вывода. Возможен вернувшийся игрок или удачный патч.';
+  } else {
+    res.cls = 'ok'; res.label = 'Не смурф'; res.badge = 'Чистый';
+    res.verdict = 'Аккаунт выглядит как основной: число матчей, винрейт и история соответствуют рангу.';
+  }
+
+  res.rows = [
+    {ok: !rankGamesOk, name:'Матчи для медали',
+     note: res.tier >= 1
+       ? (res.lifeGames + ' игр за всё время · ранг ' + RANK[res.tier] + (expected ? ' (ориентир ~' + expected + ')' : ''))
+       : ('Без калибровки · ' + res.lifeGames + ' игр')},
+    {ok: sig.longWr, name:'Винрейт на дистанции',
+     note: pct(res.longWr) + ' за ' + src.length + ' игр (порог подозрения: 60%+)'},
+    {ok: sig.streakOrJump, name:'Резкий рост / окно 50',
+     note: pct(res.wr) + ' против ' + pct(baseWr) + ' ' + baseSrc + ' · p = ' + pTxt(pv)},
+    {ok: sig.metrics, name:'Игровые показатели (GPM / KDA)',
+     note: isFresh ? 'Оценка абсолютного уровня на новом аккаунте' : (metrics.length ? 'Сравнение окна с прошлыми играми' : 'мало распарсенных матчей')},
+    {ok: sig.foreign, name:'Смена пула героев',
+     note: res.foreignShare != null ? pct(res.foreignShare) + ' игр окна на новых героях' : 'недостаточно истории'},
+    {ok: sig.party || sig.dormancy, name:'Пати и паузы',
+     note: (res.partyKnown >= 5 ? ('пати ' + pct(res.partyShare) + ' · ') : '') +
+           'макс. пауза ' + Math.round(Math.max(res.gapDays || 0, res.maxGapNearWin || 0)) + ' дн'}
+  ];
+
+  return res;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   2/3: УРОВЕНЬ ИГРЫ + медленная фаза (парсинг матчей и бенчмарки)
+   ══════════════════════════════════════════════════════════════════ */
+
+var ANCH_P = [10,20,30,40,50,60,70,80,90];
+
+/* lh и hd — В МИНУТУ (как их отдают slimMatch / skillFallback).
+   v6.6: якоря пересчитаны по распределению матчей текущего патча (3 проверочных аккаунта,
+   core ~224 игр / support ~76 игр, медианы и квантили 10..90). Используются только как
+   страховка: основной сигнал — бенчмарк героя (W_BENCH = 0.7), якорь — 0.3. */
+var ANCH = {
+  core: {
+    gpm:     [360,410,450,490,527,570,620,680,760],
+    xpm:     [560,660,730,805,880,952,1015,1105,1185],
+    lh:      [2.6,3.5,4.2,4.8,5.3,5.7,6.3,6.9,7.9],
+    hd:      [382,494,557,652,736,832,923,1034,1229],
+    d10:     [1.0,1.3,1.6,1.8,2.0,2.2,2.5,2.8,3.3],
+    kp:      [0.36,0.43,0.48,0.53,0.58,0.63,0.69,0.75,0.84],
+    td10:    [0,15,30,50,80,120,170,240,330]
+  },
+  support: {
+    gpm:     [248,273,294,306,317,326,338,353,377],
+    xpm:     [388,438,478,533,602,627,655,719,770],
+    lh:      [0.6,0.8,0.9,1.1,1.3,1.4,1.5,1.7,2.1],
+    hd:      [277,329,361,395,415,450,497,538,615],
+    d10:     [1.9,2.3,2.6,3.0,3.2,3.4,3.8,4.4,4.9],
+    kp:      [0.42,0.50,0.56,0.62,0.68,0.74,0.80,0.86,0.93],
+    ward10:  [0.4,0.7,1.1,1.5,2.0,2.6,3.3,4.2,5.8],
+    heal10:  [0,10,30,60,100,150,220,320,500],
+    td10:    [0,4,10,18,28,42,60,85,130]
+  }
+};
+
+var METRICS = {
+  gpm:    {label:'GPM', fmt:function(v){ return String(Math.round(v)); }},
+  xpm:    {label:'XPM', fmt:function(v){ return String(Math.round(v)); }},
+  lh:     {label:'Ластхиты /мин', fmt:function(v){ return String(Math.round(v)); }},
+  hd:     {label:'Урон по героям /мин', fmt:function(v){ return String(Math.round(v)); }},
+  d10:    {label:'Смертей за 10 мин', fmt:function(v){ return v.toFixed(1); }, inv:true},
+  kp:     {label:'Участие в убийствах', fmt:function(v){ return Math.round(v * 100) + '%'; }},
+  ward10: {label:'Вардов за 10 мин', fmt:function(v){ return v.toFixed(1); }},
+  heal10: {label:'Лечение /мин', fmt:function(v){ return String(Math.round(v)); }},
+  td10:   {label:'Урон по строениям /мин', fmt:function(v){ return String(Math.round(v)); }}
+};
+
+var W_CORE = {gpm:22, xpm:12, lh:14, hd:16, d10:14, kp:16, td10:6};
+var W_SUP  = {gpm:12, xpm:10, hd:16, d10:14, kp:18, ward10:12, heal10:8, td10:10};
+
+function interpPctl(v, xs, ys){
+  if(!xs || !xs.length) return null;
+  var n = xs.length;
+  if(n === 1) return 50;
+  if(v <= xs[0]){
+    var s0 = (xs[1] - xs[0]) ? (ys[1] - ys[0]) / (xs[1] - xs[0]) : 0;
+    return cap(ys[0] - (xs[0] - v) * s0, 0, 100);
+  }
+  if(v >= xs[n - 1]){
+    var s1 = (xs[n - 1] - xs[n - 2]) ? (ys[n - 1] - ys[n - 2]) / (xs[n - 1] - xs[n - 2]) : 0;
+    return cap(ys[n - 1] + (v - xs[n - 1]) * s1, 0, 100);
+  }
+  for(var i = 0; i < n - 1; i++){
+    if(v >= xs[i] && v <= xs[i + 1]){
+      var s = (xs[i + 1] - xs[i]) ? (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) : 0;
+      return cap(ys[i] + (v - xs[i]) * s, 0, 100);
+    }
+  }
+  return 50;
+}
+
+/* v6.6: бенчмарк хранится нормализованным: {v:[значения по возрастанию], p:[перцентили 0..100]}.
+   Принимаем и новый формат OpenDota [{percentile,value}], и старый объект {p10:..}. */
+function normBenchMetric(arr){
+  if(!arr) return null;
+  var pairs = [], i, k, m, it, p, val;
+  if(Array.isArray(arr)){
+    for(i = 0; i < arr.length; i++){
+      it = arr[i];
+      if(!it || typeof it !== 'object') continue;
+      p = Number(it.percentile != null ? it.percentile : it.p);
+      val = Number(it.value != null ? it.value : it.v);
+      if(!isFinite(p) || !isFinite(val)) continue;
+      if(p <= 1.0001) p = p * 100; /* 0..1 -> 0..100 */
+      pairs.push([val, cap(p, 0, 100)]);
+    }
+  } else if(typeof arr === 'object'){
+    for(k in arr){
+      if(!Object.prototype.hasOwnProperty.call(arr, k)) continue;
+      m = /^p(\d+(?:\.\d+)?)$/.exec(k);
+      if(!m) continue;
+      p = Number(m[1]);
+      val = Number(arr[k]);
+      if(!isFinite(p) || !isFinite(val)) continue;
+      if(p <= 1) p = p * 100; /* p0.1/p0.5 -> 10/50 */
+      pairs.push([val, cap(p, 0, 100)]);
+    }
+  }
+  if(pairs.length < 2) return null;
+  pairs.sort(function(a, b){ return a[0] - b[0]; });
+  var out = {v: [], p: []};
+  for(i = 0; i < pairs.length; i++){
+    if(out.v.length && pairs[i][0] === out.v[out.v.length - 1]){
+      if(pairs[i][1] > out.p[out.p.length - 1]) out.p[out.p.length - 1] = pairs[i][1];
+      continue;
+    }
+    out.v.push(pairs[i][0]);
+    out.p.push(pairs[i][1]);
+  }
+  return out.v.length >= 2 ? out : null;
+}
+
+/* value -> перцентиль 0..100 (линейная интерполяция по точкам бенчмарка) */
+function pctlFromBench(v, obj){
+  if(!obj || typeof obj !== 'object' || v == null || !isFinite(v)) return null;
+  var xs = null, ys = null;
+  if(Array.isArray(obj.v) && Array.isArray(obj.p) && obj.v.length >= 2){
+    xs = obj.v; ys = obj.p;
+  } else {
+    var n = normBenchMetric(obj);
+    if(!n) return null;
+    xs = n.v; ys = n.p;
+  }
+  return interpPctl(v, xs, ys);
+}
+
+/* что из бенчмарка в каких единицах: per-minute как есть, суммы за матч делим на длительность */
+var BENCH_PERMIN_KEY = {
+  gpm: 'gold_per_min', xpm: 'xp_per_min', lh: 'last_hits_per_min',
+  hd: 'hero_damage_per_min', heal10: 'hero_healing_per_min'
+};
+var BENCH_TOTAL_KEY = {lh: 'last_hits', hd: 'hero_damage', td10: 'tower_damage'};
+/* d10 (deaths_per_min — за минуту, а не за 10), kp и ward10 бенчмарками не покрыты — только якорь роли */
+var BENCH_USE = {gpm: 1, xpm: 1, lh: 1, hd: 1, heal10: 1, td10: 1};
+
+function benchScale(o, f){
+  if(!o || !Array.isArray(o.v) || !Array.isArray(o.p) || !isFinite(f) || f <= 0) return null;
+  var v = [], i;
+  for(i = 0; i < o.v.length; i++) v.push(o.v[i] / f);
+  return {v: v, p: o.p};
+}
+
+function benchObjFor(bench, key, mins){
+  if(!bench) return null;
+  var m = (isFinite(mins) && mins > 0) ? mins : null;
+  var pk = BENCH_PERMIN_KEY[key];
+  var o = pk ? bench[pk] : null;
+  if(o && Array.isArray(o.v) && o.v.length >= 2) return o;
+  var tk = BENCH_TOTAL_KEY[key];
+  o = tk ? bench[tk] : null;
+  if(!o || !Array.isArray(o.v) || o.v.length < 2) return null;
+  /* суммы за матч сравниваем с метрикой в минуту только через длительность матча */
+  return m ? benchScale(o, m) : null;
+}
+
+function metricPctl(key, v, bench, role, mins, acc){
+  var M = METRICS[key];
+  if(!M || v == null || !isFinite(v)) return null;
+  if(key === 'heal10' && !(v > 0)) return null;
+
+  var pBench = null, pAnch = null;
+
+  if(bench && BENCH_USE[key]){
+    var bobj = benchObjFor(bench, key, mins);
+    if(bobj) pBench = pctlFromBench(v, bobj);
+  }
+
+  var anch = (ANCH[role] && ANCH[role][key]) || ANCH.core[key];
+  if(anch) pAnch = interpPctl(v, anch, ANCH_P);
+
+  var p = null;
+  if(pBench != null && pAnch != null) p = pBench * W_BENCH + pAnch * W_ANCH;
+  else if(pBench != null) p = pBench;
+  else if(pAnch != null) p = pAnch;
+  if(p == null) return null;
+
+  if(acc) acc.bench = (pBench != null);
+  if(M.inv) p = 100 - p;
+  return cap(p, 0, 100);
+}
+
+/* v6.6: стандартный матч — не турбо, лобби 7 (ranked) или 0 (normal) и без аномалий.
+   Нестандартные лобби (12 — event и т.п.) и матчи с нереальным фармом (LH/мин > 25)
+   ломают и ластхиты, и определение роли — выбрасываем их и из парсинга, и из руинометра. */
+function lhPerMinOf(m){
+  if(!m || !(m.duration > 0) || typeof m.last_hits !== 'number' || !isFinite(m.last_hits)) return null;
+  return m.last_hits / (m.duration / 60);
+}
+function isStdMatch(m){
+  if(!m || !m.match_id || !m.start_time) return false;
+  if(isTurbo(m)) return false;
+  if(m.lobby_type !== 7 && m.lobby_type !== 0) return false;
+  if(!(m.duration > 0)) return false;
+  var lh = lhPerMinOf(m);
+  if(lh != null && lh > 25) return false;
+  return true;
+}
+function stdMatches(matches){
+  return (matches || []).filter(isStdMatch);
+}
+function parsedCandidates(matches){
+  return stdMatches(matches).sort(function(a, b){ return b.start_time - a.start_time; });
+}
+
+function slimMatch(d, m){
+  if(!d || !Array.isArray(d.players)) return null;
+  var slot = m.player_slot;
+  var ps = d.players, me = null, i, p;
+  for(i = 0; i < ps.length; i++) if(ps[i].player_slot === slot){ me = ps[i]; break; }
+  if(!me && m.account_id != null){
+    for(i = 0; i < ps.length; i++) if(ps[i].account_id === m.account_id){ me = ps[i]; slot = ps[i].player_slot; break; }
+  }
+  if(!me) return null;
+
+  var rad = slot < 128;
+  var team = [], teamKills = 0;
+  for(i = 0; i < ps.length; i++){
+    p = ps[i];
+    if((p.player_slot < 128) === rad){
+      team.push(p);
+      teamKills += (p.kills || 0);
+    }
+  }
+
+  var dur = d.duration || m.duration || 0;
+  if(dur <= 0) return null;
+  var mins = dur / 60;
+  var blocks10 = Math.max(dur / 600, 0.3);
+
+  function nw10(x){
+    if(x.gold_t && x.gold_t.length > 10 && typeof x.gold_t[10] === 'number') return x.gold_t[10];
+    return x.net_worth || 0;
+  }
+  var mine = nw10(me), rank = 0;
+  for(i = 0; i < team.length; i++) if(nw10(team[i]) > mine) rank++;
+
+  var deaths = me.deaths || 0;
+  var kpVal = teamKills > 0 ? ((me.kills || 0) + (me.assists || 0)) / teamKills : null;
+  var lhVal = (typeof me.last_hits === 'number') ? me.last_hits / mins : null;
+
+  var wards = null;
+  if(typeof me.obs_placed === 'number' || typeof me.sen_placed === 'number'){
+    wards = (me.obs_placed || 0) + (me.sen_placed || 0);
+  }
+
+  var roleScore = 0;
+  if(rank >= 4) roleScore += 3;
+  else if(rank === 3) roleScore += 2;
+  else if(rank <= 1) roleScore -= 2;
+  if(lhVal != null){
+    if(lhVal >= 5) roleScore -= 2;
+    else if(lhVal >= 3.5) roleScore -= 1;
+    else if(lhVal <= 1.5) roleScore += 3;
+    else if(lhVal <= 2.5) roleScore += 2;
+  }
+  if(kpVal != null && kpVal >= 0.70 && (lhVal == null || lhVal < 2.5)) roleScore += 1;
+  if(wards != null){
+    if(wards >= 12) roleScore += 2;
+    else if(wards <= 3) roleScore -= 1;
+  }
+  var role = roleScore >= 3 ? 'support' : 'core';
+  var roleSrc = 'heur';
+
+  /* v6.6: основной признак роли — lane_role из распарсенного матча.
+     1 safe / 2 mid -> кор; 3 off / 4 jungle -> саппорт, только если эвристика
+     (нетворс, ластхиты, варды) не говорит обратно (кор с оффлейна — тоже кор).
+     5 (roaming) не информативен — остаётся эвристика. */
+  var laneRole = (typeof me.lane_role === 'number') ? me.lane_role : null;
+  if(laneRole === 1 || laneRole === 2){
+    role = 'core'; roleSrc = 'lane';
+  } else if(laneRole === 3 || laneRole === 4){
+    role = roleScore <= 1 ? 'support' : 'core'; roleSrc = 'lane';
+  }
+
+  /* v6.6: байбеки — массив me.buyback_log (если OpenDota его отдала) */
+  var buybacks = null;
+  if(Array.isArray(me.buyback_log)){
+    buybacks = me.buyback_log.length;
+  } else if(typeof me.buyback_count === 'number'){
+    buybacks = me.buyback_count;
+  }
+  var nw = (typeof me.net_worth === 'number') ? me.net_worth : 0;
+  var afk = false;
+  if(me.gold_t && me.gold_t.length > 12){
+    var deltas = [], j;
+    for(j = 1; j < me.gold_t.length; j++){
+      deltas.push((me.gold_t[j] || 0) - (me.gold_t[j - 1] || 0));
+    }
+    var md = median(deltas) || 100;
+    var thr = Math.max(30, md * 0.35);
+    var run = 0;
+    for(j = 0; j < deltas.length - 2; j++){
+      if(deltas[j] < thr) run++; else run = 0;
+      if(run >= 4){ afk = true; break; }
+    }
+  }
+
+  var d10 = deaths / blocks10;
+  var won = (d.radiant_win != null) ? ((slot < 128) === !!d.radiant_win) : null;
+  /* v6.5: «пассивный фид» — только когда и смертей много, и в драках не участвовал */
+  var passive = (deaths >= 9 && d10 >= 3 && kpVal != null && kpVal < 0.30);
+  /* v6.6: осознанный слив золота — байбеки (3+ за матч или байбек при большом нетворсе в проигрыше) */
+  var buybackRuin = (buybacks != null) && (buybacks >= 3 || (buybacks >= 1 && nw >= 25000 && won === false));
+
+  /* v6.5: полный ли это парсинг (есть золото по минутам или счётчики вардов).
+     У непарсеных матчей tower_damage/hero_healing приходят нулями — их нельзя
+     сравнивать с бенчмарками, иначе 0-й перцентиль тянет балл вниз. */
+  var parsedOk = !!(me.gold_t && me.gold_t.length > 2) || typeof me.obs_placed === 'number';
+
+  return {
+    v: 5,
+    id: d.match_id || m.match_id,
+    hid: me.hero_id || m.hero_id,
+    parsed: parsedOk,
+    role: role,
+    roleSrc: roleSrc,
+    laneRole: laneRole,
+    mins: mins,
+    buybacks: buybacks,
+    won: won,
+    buybackRuin: buybackRuin,
+    gpm: (typeof me.gold_per_min === 'number' && me.gold_per_min > 0) ? me.gold_per_min : null,
+    xpm: (typeof me.xp_per_min === 'number' && me.xp_per_min > 0) ? me.xp_per_min : null,
+    hd:  (typeof me.hero_damage === 'number' && me.hero_damage > 0) ? me.hero_damage / mins : null,
+    lh:  lhVal,
+    d10: d10,
+    kp:  kpVal,
+    ward10: (parsedOk && wards != null) ? wards / blocks10 : null,
+    heal10: (parsedOk && typeof me.hero_healing === 'number' && me.hero_healing > 0) ? me.hero_healing / mins : null,
+    td10:   (parsedOk && typeof me.tower_damage === 'number' && me.tower_damage > 0) ? me.tower_damage / mins : null,
+    afk: afk,
+    passive: passive
+  };
+}
+
+/* кэш распарсенного матча: версия формата = 5 (v6.6: роль по lane_role, байбеки) */
+var PARSED_V = 5;
+function parsedKey(m){ return NS + '.pm5.' + m.match_id + '.' + m.player_slot; }
+function readParsed(m){
+  var c = readLS(parsedKey(m), null);
+  if(!c || c.id !== m.match_id || c.v !== PARSED_V) return null;
+  /* матч без полного парсинга живёт в кэше сутки — потом пробуем снова,
+     вдруг OpenDota его доразобрала */
+  if(!c.parsed && c.t && (Date.now() - c.t) > 864e5) return null;
+  return c;
+}
+function getParsed(m){
+  var c = readParsed(m);
+  if(c) return Promise.resolve(c);
+  return request('/matches/' + m.match_id).then(function(d){
+    var s = slimMatch(d, m);
+    if(s){ s.t = Date.now(); writeLS(parsedKey(m), s); }
+    return s;
+  });
+}
+
+/* v6.6: OpenDota отдаёт result вида
+   {gold_per_min:[{percentile:0.1,value:300},...,{percentile:0.99,value:753}], ...}
+   (или массив таких объектов по героям). Сохраняем каждый метрик как {v:[...], p:[0..100]}.
+   Старый объект {p10:..,p90:..} тоже понимаем. */
+var BENCH_METRICS = ['gold_per_min','xp_per_min','kills_per_min','deaths_per_min','assists_per_min',
+  'last_hits_per_min','denies_per_min','hero_damage_per_min','hero_healing_per_min','tower_damage'];
+
+function normalizeBench(res, hid){
+  var r = (res && res.result) ? res.result : res;
+  if(!r || typeof r !== 'object') return null;
+  var item = null, i, k, o, n, nm, nmv;
+  if(Array.isArray(r)){
+    for(i = 0; i < r.length; i++){
+      if(r[i] && (Number(r[i].hero_id) === Number(hid) || r.length === 1)){ item = r[i]; break; }
+    }
+  } else if(typeof r === 'object'){
+    item = r;
+  }
+  if(!item) return null;
+
+  /* вариант вложенности: {hero_id:{gold_per_min:[...]}} или {hero_id:..} по уровням */
+  if(item[hid] && typeof item[hid] === 'object' && item.hero_id == null && item[hid][BENCH_METRICS[0]] != null){
+    item = item[hid];
+  }
+
+  var out = {}, cnt = 0;
+  for(k in item){
+    if(!Object.prototype.hasOwnProperty.call(item, k)) continue;
+    if(k === 'hero_id') continue;
+    o = item[k];
+    nm = normBenchMetric(o);
+    if(nm){ out[k] = nm; cnt++; }
+  }
+  if(!cnt && item.hero_id != null){
+    /* вдруг пришёл объект {hero_id: 1, gold_per_min: {p10:..}} — уже обработано выше */
+  }
+  return cnt ? out : null;
+}
+function benchIsFresh(d){
+  if(!d || !d.__v || d.__v !== BENCH_VER) return false;
+  var k, cnt = 0;
+  for(k in d){
+    if(Object.prototype.hasOwnProperty.call(d, k) && k !== '__v'){
+      if(d[k] && Array.isArray(d[k].v) && d[k].v.length >= 2) cnt++;
+    }
+  }
+  return cnt >= 2;
+}
+function getBench(hid){
+  if(benchMem[hid]) return Promise.resolve(benchMem[hid]);
+  var c = readLS(NS + '.bench.' + hid, null);
+  if(c && c.t && (Date.now() - c.t) < BENCH_TTL && benchIsFresh(c.d)){
+    benchMem[hid] = c.d;
+    return Promise.resolve(c.d);
+  }
+  return request('/benchmarks?hero_id=' + hid).then(function(res){
+    var d = normalizeBench(res, hid);
+    if(!d) throw new Error('нет бенчмарка');
+    d.__v = BENCH_VER;
+    benchMem[hid] = d;
+    writeLS(NS + '.bench.' + hid, {t: Date.now(), d: d});
+    return d;
+  });
+}
+
+/* балл считается ПО КАЖДОЙ ИГРЕ с её собственной ролью и весами.
+   v6.6: последние FRESH_N матчей окна получают вес 1.5, остальные 1.0;
+   кёр вклад бенчмарка считается только по реально применённым значениям. */
+function computeSkill(parsed, benches, benchUsed){
+  var ROLES = {core: W_CORE, support: W_SUP};
+  var sums = {}, counts = {}, samples = {}, sumW = {};
+  var sumP = 0, totW = 0, coreN = 0, supN = 0;
+  var benchN = 0, benchMax = 0;
+
+  parsed.forEach(function(m, idx){
+    var role = m.role === 'support' ? 'support' : 'core';
+    if(role === 'support') supN++; else coreN++;
+    var W = ROLES[role];
+    var b = benches[m.hid] || null;
+    var fw = (idx < FRESH_N) ? FRESH_W : 1.0;
+
+    Object.keys(W).forEach(function(k){
+      if(!W[k]) return;
+      var v = m[k];
+      if(v == null || !isFinite(v)) return;
+      var acc = {bench:false};
+      var p = metricPctl(k, v, b, role, m.mins, acc);
+      if(p == null) return;
+      var w = W[k] * fw;
+      sumP += p * w;
+      totW += w;
+      sums[k] = (sums[k] || 0) + p * fw;
+      sumW[k] = (sumW[k] || 0) + fw;
+      counts[k] = (counts[k] || 0) + 1;
+      if(acc.bench) benchN++;
+      if(!samples[k]) samples[k] = [];
+      samples[k].push(v);
+    });
+  });
+
+  if(!totW) return null;
+
+  var comps = Object.keys(counts).map(function(k){
+    return {
+      key: k,
+      label: METRICS[k].label,
+      p: sums[k] / sumW[k],
+      n: counts[k],
+      val: median(samples[k]),
+      fmt: METRICS[k].fmt
+    };
+  }).sort(function(a, b){ return b.p - a.p; });
+
+  var score = Math.round(sumP / totW);
+  var role = supN > coreN ? 'support' : 'core';
+  var roleTxt = (supN && coreN)
+    ? ('кор ' + coreN + ', саппорт ' + supN)
+    : (role === 'support' ? 'саппорт' : 'кор');
+
+  var prelim = parsed.length < MIN_SKILL_N;
+  var unparsedCount = parsed.filter(function(x){ return x && !x.parsed; }).length;
+  var benchOn = benchUsed > 0 && benchN > 0;
+
+  var note = 'Посчитано по ' + parsed.length + ' разобранным матчам · ' + roleTxt + '. ' +
+    'Роль берётся из линии матча (lane_role), а для матчей без него — по нетворсу, темпу фарма и вардам; ' +
+    'метрики сравниваются с порогами именно этой роли. Последние ' + FRESH_N + ' матчей окна весят в ' + FRESH_W + ' раза больше. ' +
+    (benchOn
+      ? 'GPM/XPM/ластхиты/урон сверяются с бенчмарками героя (' + Math.round(W_BENCH * 100) + '% бенчмарк / ' + Math.round(W_ANCH * 100) + '% порог роли)' +
+        (benchUsed && benchUsed < parsed.length ? ', бенчмарк применён к ' + benchN + ' значениям' : '') +
+        '; урон по строениям делится на длительность матча.'
+      : 'Бенчмарки героя не подтянулись — сравнение только с порогами для роли.');
+  if(prelim) note += ' Матчей меньше ' + MIN_SKILL_N + ' — оценка предварительная, балл может заметно сдвинуться.';
+
+  return {
+    score: score,
+    comps: comps,
+    n: parsed.length,
+    role: role,
+    coreN: coreN,
+    supN: supN,
+    blind: false,
+    prelim: prelim,
+    benchUsed: benchOn ? benchUsed : 0,
+    benchN: benchN,
+    note: note
+  };
+}
+
+function skillFallback(matches){
+  var list = (matches || []).filter(function(m){ return m && m.start_time && !isTurbo(m); })
+    .sort(function(a, b){ return b.start_time - a.start_time; }).slice(0, 20);
+  if(list.length < 5) return null;
+
+  var role = 'core';
+  var vals = {gpm:[], xpm:[], d10:[], lh:[], hd:[]};
+  list.forEach(function(m){
+    if(m.gold_per_min > 0) vals.gpm.push(m.gold_per_min);
+    if(m.xp_per_min > 0) vals.xpm.push(m.xp_per_min);
+    if(m.duration > 0 && typeof m.deaths === 'number') vals.d10.push(m.deaths / Math.max(m.duration / 600, 0.3));
+    if(m.duration > 0 && m.last_hits > 0) vals.lh.push(m.last_hits / (m.duration / 60));
+    if(m.duration > 0 && m.hero_damage > 0) vals.hd.push(m.hero_damage / (m.duration / 60));
+  });
+
+  var W = {gpm:26, xpm:18, d10:22, lh:16, hd:18};
+  var comps = [], totW = 0, sumP = 0;
+  ['gpm','xpm','d10','lh','hd'].forEach(function(k){
+    if(!vals[k].length) return;
+    var v = median(vals[k]);
+    var p = metricPctl(k, v, null, role);
+    if(p == null) return;
+    comps.push({key:k, label:METRICS[k].label, p:p, n:vals[k].length, val:v, fmt:METRICS[k].fmt});
+    totW += W[k];
+    sumP += p * W[k];
+  });
+
+  if(!comps.length) return null;
+
+  return {
+    score: Math.round(sumP / totW),
+    comps: comps,
+    n: list.length,
+    role: role,
+    blind: true,
+    prelim: true,
+    benchUsed: 0,
+    note: 'Распарсенных матчей нет, поэтому оценка грубая: только GPM, XPM, смерти, ластхиты и урон из списка матчей. ' +
+          'Варды, участие в драках и урон по строениям без парсинга не посчитать. ' +
+          'Нужно минимум ' + MIN_SKILL_N + ' разобранных матчей.'
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   3/3: РУИНОМЕТР v6.6 — два слоя с собственными знаменателями.
+   Лёгкий слой: последние RUIN_WINDOW стандартных матчей из /matches (без парсинга):
+     лив/абандон (leaver_status >= 2)         вес 1.0
+     «тяжёлый фид»: поражение + deaths>=10 + deaths/10мин>=3.5 + KDA<0.8   вес 1.0
+     «плохая игра»: поражение + deaths>=8  + deaths/10мин>=3.0 + KDA<1.0   вес 0.5
+     «нулевой вклад»: поражение + deaths>=6 + kills+assists<=1             вес 0.5
+   Проигрыш сам по себе и высокий WR не наказываются — только совокупность признаков.
+   Глубокий слой: по распарсенным матчам (afk по gold_t, пассивный фид, байбеки).
+   Итог = 65% лёгкий + 35% глубокий (если глубоких < RUIN_DEEP_MIN — только лёгкий).
+   Шкала: доля испорченных 35% = 100 баллов, с усадкой n/(n+15).
+   ══════════════════════════════════════════════════════════════════ */
+function ruinLevelInfo(score){
+  var levels = ['Нормис', 'Подпивас', 'Чуня ебаная', 'Уебище'];
+  var i = score >= 70 ? 3 : score >= 40 ? 2 : score >= 15 ? 1 : 0;
+  return {label: levels[i], idx: i};
+}
+
+function analyzeRuin(matches, parsed, limit){
+  var lim = (limit && limit > 0) ? limit : RUIN_WINDOW;
+  var all = stdMatches(matches);
+  var usedFallback = false;
+  if(!all.length){
+    /* нет стандартных матчей (напр. только турбо/лобби) — считаем по всем, но помечаем */
+    all = (matches || []).filter(function(m){ return m && m.start_time; });
+    usedFallback = true;
+  }
+  var list = all.slice().sort(function(a, b){ return b.start_time - a.start_time; }).slice(0, lim);
+
+  var n = list.length;
+  var leaves = 0, heavy = 0, bad = 0, zeros = 0, wins = 0;
+  var ids = {}, mById = {}, i;
+  for(i = 0; i < list.length; i++){ ids[list[i].match_id] = 1; mById[list[i].match_id] = list[i]; }
+
+  var top = [];
+  list.forEach(function(m){
+    if(isWin(m)) wins++;
+    var d = m.deaths || 0, k = m.kills || 0, a = m.assists || 0;
+    var kda = (k + a) / Math.max(d, 1);
+    var per10 = d / Math.max((m.duration || 0) / 600, 0.3);
+    var won = isWin(m);
+    var reason = null, w = 0;
+    if(m.leaver_status >= 2){ leaves++; reason = 'лив'; w = 1.0; }
+    else if(!won && d >= 10 && per10 >= 3.5 && kda < 0.8){ heavy++; reason = 'фид'; w = 1.0; }
+    else if(!won && d >= 8 && per10 >= 3.0 && kda < 1.0){ bad++; reason = 'фид'; w = 0.5; }
+    else if(!won && d >= 6 && (k + a) <= 1){ zeros++; reason = 'нулевой'; w = 0.5; }
+    if(reason){
+      top.push({id:m.match_id, hid:m.hero_id, k:k, d:d, a:a, dur:m.duration || 0,
+                win:won, reason:reason, w:w, kda:kda, per10:per10, leaves:m.leaver_status >= 2});
+    }
+  });
+
+  var lightBad = leaves + heavy + 0.5 * bad + 0.5 * zeros;
+  var lightShare = n ? lightBad / n : 0;
+  var lightDamp = n / (n + RUIN_SHRINK_K);
+
+  var pn = 0, afk = 0, pas = 0, bbs = 0;
+  if(parsed && parsed.length){
+    parsed.forEach(function(x){
+      if(!x || !ids[x.id]) return;
+      pn++;
+      var reason = null;
+      if(x.afk){ afk++; reason = 'простой'; }
+      else if(x.passive){ pas++; reason = 'пассивный фид'; }
+      else if(x.buybackRuin){ bbs++; reason = 'байбеки'; }
+      if(reason){
+        var mm = mById[x.id] || {};
+        top.push({id:x.id, hid:x.hid || mm.hero_id,
+                  k:(mm.kills != null ? mm.kills : null), d:(mm.deaths != null ? mm.deaths : null), a:(mm.assists != null ? mm.assists : null),
+                  dur:mm.duration || Math.round((x.mins || 0) * 60),
+                  win:(mm.radiant_win != null ? isWin(mm) : null), reason:reason, w:0.5, parsed:true});
+      }
+    });
+  }
+  var deepUsed = pn >= RUIN_DEEP_MIN;
+  var deepBad = 0.5 * (afk + pas + bbs);
+  var deepShare = pn ? deepBad / pn : 0;
+
+  var combinedShare = deepUsed
+    ? (lightShare * RUIN_LIGHT_W + deepShare * RUIN_DEEP_W)
+    : lightShare;
+  var score = Math.round(cap(100 * combinedShare / RUIN_FULL_AT * lightDamp, 0, 100));
+
+  /* список худших: сначала по весу, потом по свежести */
+  var order = {};
+  for(i = 0; i < list.length; i++) order[list[i].match_id] = i;
+  top.sort(function(x, y){
+    return (y.w - x.w) || ((order[x.id] != null ? order[x.id] : 999) - (order[y.id] != null ? order[y.id] : 999));
+  });
+  top = top.slice(0, RUIN_TOP);
+
+  return {
+    turbo: false,
+    fallback: usedFallback,
+    n: n, limit: lim, wins: wins,
+    leaves: leaves, feeds: heavy + bad, heavy: heavy, badGames: bad, zeros: zeros,
+    afk: afk, passive: pas, buybacks: bbs, parsedN: pn, parsedUsed: deepUsed,
+    lightBad: lightBad, lightShare: lightShare, lightScore: Math.round(cap(100 * lightShare / RUIN_FULL_AT * lightDamp, 0, 100)),
+    deepBad: deepBad, deepShare: deepShare, deepScore: deepUsed ? Math.round(cap(100 * deepShare / RUIN_FULL_AT, 0, 100)) : null,
+    bad: lightBad + (deepUsed ? deepBad : 0),
+    rate: combinedShare,
+    share: combinedShare,
+    score: score,
+    top: top
+  };
+}
+
+/* ───── рендер ───── */
+function heroImg(h, cls, lazy){
+  if(!h || !h.img) return '';
+  return '<img class="' + cls + '" src="' + esc(h.img) + '" alt=""' + (lazy ? ' loading="lazy"' : '') + ' onerror="this.remove()">';
+}
+
+function playerCard(p, a, note){
+  var prof = p.profile || {};
+  var tier = Math.floor((p.rank_tier || 0) / 10);
+  var star = (p.rank_tier || 0) % 10;
+  var rankTxt = tier >= 1
+    ? (tier === 8 && p.leaderboard_rank ? 'Титан · #' + p.leaderboard_rank : RANK[tier] + (star ? ' ' + star : ''))
+    : 'Без калибровки';
+  var modeLabel = a.isTurboPlayer ? 'Turbo' : (a.srcMode === 'ranked' ? 'Ranked' : 'All (без Turbo)');
+  var mmr = (p.mmr_estimate && p.mmr_estimate.estimate) ? Math.round(p.mmr_estimate.estimate) : null;
+  var accId = prof.account_id != null ? prof.account_id : '—';
+  var s64 = accId !== '—' ? idToSteam64(accId) : '—';
+
+  var fresh = STATE.fromCache
+    ? '<span class="pill warn" id="freshpill">кэш · ' + esc(ago(STATE.cachedAt ? Math.floor(STATE.cachedAt / 1000) : 0) || 'недавно') + '</span>'
+    : '<span class="pill ok" id="freshpill">данные свежие</span>';
+
+  return '<div class="card">' +
+    '<div class="hero-header">' +
+      (prof.avatarfull ? '<img class="avatar" src="' + esc(prof.avatarfull) + '" alt="" onerror="this.remove()">' : '') +
+      '<div class="pinfo">' +
+        '<div class="name">' + esc(prof.personaname || 'Неизвестный игрок') + (a.isTurboPlayer ? ' <span class="tag">Турбовоин</span>' : '') + '</div>' +
+        '<div class="meta-line">' +
+          '<span class="pill">' + esc(rankTxt) + '</span>' +
+          '<span class="pill">' + esc(modeLabel) + '</span>' +
+          '<span class="pill ' + a.cls + '">' + esc(a.badge) + '</span>' +
+          fresh +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    (note ? '<div class="hint">' + esc(note) + '</div>' : '') +
+
+    '<div class="detector">' +
+      '<div class="det-top">' +
+        '<div>' +
+          '<div class="muted" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em">Балл 1 · смурф / буст</div>' +
+          '<div class="det-verdict ' + a.cls + '">' + esc(a.label) + '</div>' +
+        '</div>' +
+        '<div class="det-score ' + a.cls + '">' + (a.isTurboPlayer ? '—' : a.score + '<span> / 100</span>') + '</div>' +
+      '</div>' +
+      '<div class="gauge-wrap"' + (a.isTurboPlayer ? ' style="display:none"' : '') + '>' +
+        '<div class="gauge"><div class="gauge-marker" style="left:' + a.score + '%"></div></div>' +
+        '<div class="gauge-labels"><span>0 · не смурф</span><span>40 · под вопросом</span><span>70 · смурф</span><span>100</span></div>' +
+      '</div>' +
+      '<div class="verdict-desc">' + esc(a.verdict) + '</div>' +
+    '</div>' +
+
+    '<div class="stats">' +
+      '<div class="stat"><b>' + (a.lifeGames || '—') + '</b><span>матчей за всё время</span></div>' +
+      '<div class="stat"><b>' + pct(a.lifeWr) + '</b><span>общий винрейт</span></div>' +
+      '<div class="stat"><b>' + pct(a.wr) + '</b><span>окно ' + a.n + ' игр</span></div>' +
+      '<div class="stat"><b>' + (mmr != null ? mmr : '—') + '</b><span>оценка MMR</span></div>' +
+    '</div>' +
+
+    '<div class="id-grid">' +
+      '<div class="id-box"><span>SteamID32</span><code>' + esc(accId) + '</code></div>' +
+      '<div class="id-box"><span>SteamID64</span><code>' + esc(s64) + '</code></div>' +
+      '<div class="id-box"><span>Steam ID 3</span><code>[U:1:' + esc(accId) + ']</code></div>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ───── балл 2: уровень игры ───── */
+function skillCard(){
+  return '<div class="card"><h2>Балл 2 · уровень игры <span>перцентиль против героя</span></h2>' +
+         '<div id="slot-skill">' + skillInner() + '</div></div>';
+}
+
+function skillSeg(){
+  if(!STATE) return '';
+  var avail = parsedCandidates(STATE.matches || []).length;
+  if(avail <= PARSE_MIN) return '';
+  var cur = STATE.parseLimit || PARSE_N;
+  var opts = [PARSE_MIN, PARSE_N, PARSE_ALT].filter(function(n, i, arr){
+    return arr.indexOf(n) === i && (n < avail || n === cur);
+  });
+  if(opts.indexOf(cur) < 0) opts.push(cur);
+  opts.sort(function(a, b){ return a - b; });
+  if(opts.length < 2) return '';
+  return '<div class="seg" role="group" aria-label="Сколько матчей разобрать">' +
+    opts.map(function(n){
+      return '<button type="button" data-parse="' + n + '"' + (cur === n ? ' class="on"' : '') + '>' + n + ' матчей</button>';
+    }).join('') +
+  '</div>';
+}
+
+function skillInner(){
+  var s = STATE.slow || {};
+  var seg = skillSeg();
+
+  if(s.state === 'run'){
+    var pc = s.total ? Math.round(s.done / s.total * 100) : 4;
+    var sub = '';
+    if(s.phase === 'bench'){
+      pc = 96;
+      sub = 'Сверяем с перцентилями героев…';
+    } else if(s.total){
+      sub = 'Разбираем матчи: ' + s.done + ' из ' + s.total + ' · ещё ~' +
+            Math.max(1, Math.ceil((s.total - s.done) * 1.1)) + ' с';
+    } else {
+      sub = 'Готовим список матчей…';
+    }
+    return '<div class="slotbox">' + seg +
+      '<div class="loadrow"><i></i><div>' +
+        '<b>Оцениваем уровень игры</b>' +
+        '<div class="muted">' + esc(sub) + '</div>' +
+      '</div></div>' +
+      '<div class="prog"><i style="width:' + pc + '%"></i></div>' +
+      '<div class="muted" style="margin-top:9px">Варды, линия, урон по строениям и участие в драках ' +
+      'доступны только в распарсенных матчах, поэтому сначала тянем их. ' +
+      'Уже скачанные матчи берутся из кэша мгновенно.</div>' +
+    '</div>';
+  }
+
+  var sk = STATE.skill;
+  if(!sk){
+    return '<div class="slotbox">' + seg +
+           '<div class="muted">Оценка уровня игры не получилась: ' +
+           'нет ни распарсенных матчей, ни базовой статистики.</div></div>';
+  }
+
+  var cls = sk.score >= 60 ? 'ok' : sk.score >= 45 ? 'mid' : sk.score >= 32 ? 'warn' : 'bad';
+  var label =
+    sk.score >= 75 ? 'Сильный игрок' :
+    sk.score >= 60 ? 'Выше среднего' :
+    sk.score >= 45 ? 'Средний уровень' :
+    sk.score >= 32 ? 'Ниже среднего' : 'Слабый игрок';
+
+  var comps = sk.comps.slice().sort(function(a, b){ return a.p - b.p; });
+  var bad = comps.filter(function(c){ return c.p < 35; }).slice(0, 3);
+  var good = comps.filter(function(c){ return c.p >= 70; }).reverse().slice(0, 3);
+
+  function compRow(c){
+    var col = c.p < 30 ? 'var(--bad)' : c.p < 45 ? 'var(--warn)' : c.p >= 70 ? 'var(--ok)' : 'var(--acc)';
+    return '<div class="mrow neutral" style="border-left-color:' + col + '">' +
+      '<div class="mhero">' + esc(c.label) +
+        '<div class="bar-i"><i style="width:' + Math.round(cap(c.p, 0, 100)) + '%;background:' + col + '"></i></div>' +
+        '<div class="muted">' + esc(c.fmt(c.val)) + ' · ' + Math.round(c.p) + '-й перцентиль' +
+          (c.n ? ' · ' + c.n + ' матч.' : '') + '</div>' +
+      '</div>' +
+      '<div class="mres" style="color:' + col + '">' + Math.round(c.p) + '<div class="muted">из 100</div></div>' +
+    '</div>';
+  }
+
+  var rows = comps.map(compRow).join('');
+
+  var badList = bad.length
+    ? '<ul class="reasons">' + bad.map(function(c){
+        return '<li><b>' + esc(c.label) + ':</b> ' + esc(c.fmt(c.val)) + ' — ' + Math.round(c.p) + '-й перцентиль</li>';
+      }).join('') + '</ul>'
+    : '<div class="muted" style="margin-top:6px">Провальных показателей нет.</div>';
+
+  var goodList = good.length
+    ? '<ul class="reasons">' + good.map(function(c){
+        return '<li><b>' + esc(c.label) + ':</b> ' + esc(c.fmt(c.val)) + ' — ' + Math.round(c.p) + '-й перцентиль</li>';
+      }).join('') + '</ul>'
+    : '<div class="muted" style="margin-top:6px">Заметных плюсов не нашлось.</div>';
+
+  var headTxt = sk.blind
+    ? 'Оценка без парсинга'
+    : 'По ' + sk.n + ' разобранным матчам' +
+      (sk.coreN != null ? ' · кор ' + sk.coreN + ' / саппорт ' + sk.supN : '');
+
+  var prelimBanner = sk.blind
+    ? '<div class="verdict-desc" style="color:var(--warn);margin-top:2px">' +
+      'Парсинг матчей ещё не подтянулся: балл по списку матчей, без вардов, участия в драках и урона по строениям. ' +
+      'Для полного балла нужно ' + MIN_SKILL_N + ' разобранных матчей.</div>'
+    : (sk.prelim
+      ? '<div class="verdict-desc" style="color:var(--warn);margin-top:2px">' +
+        '⚠ Разобрано ' + sk.n + ' матчей из ' + MIN_SKILL_N + ' нужных — балл предварительный. ' +
+        'Можно увеличить глубину разбора ниже или нажать «Обновить парсинг».</div>'
+      : '');
+
+  var benchPill = sk.benchUsed
+    ? '<span class="pill ok" style="margin-left:6px">бенчмарки героя применены' +
+      (sk.benchN ? ' · ' + sk.benchN + ' знач.' : '') + '</span>'
+    : (sk.blind
+      ? '<span class="pill warn" style="margin-left:6px">без парсинга · бенчмарки не применены</span>'
+      : '<span class="pill warn" style="margin-left:6px">бенчмарки героя не применены</span>');
+
+  return '<div class="slotbox">' +
+    seg +
+    '<div class="det-top">' +
+      '<div>' +
+        '<div class="muted" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em">' +
+          esc(headTxt) + benchPill + '</div>' +
+        '<div class="det-verdict ' + cls + '">' + esc(label) + '</div>' +
+      '</div>' +
+      '<div class="det-score ' + cls + '">' + sk.score + '<span> / 100</span></div>' +
+    '</div>' +
+    '<div class="gauge-wrap">' +
+      '<div class="gauge skill"><div class="gauge-marker" style="left:' + sk.score + '%"></div></div>' +
+      '<div class="gauge-labels"><span>0 · слабо</span><span>32</span><span>45–59 · средне</span><span>75+ · сильно</span></div>' +
+    '</div>' +
+    prelimBanner +
+    '<div class="verdict-desc">50 — средний игрок на тех же героях, 45–59 — норма. ' +
+      'Чем выше балл, тем лучше игрок относительно других. ' +
+      'Слабость здесь — не руин: слабый игрок может стараться.</div>' +
+    '<div class="list" style="margin-top:12px">' + rows + '</div>' +
+    '<details><summary>Главные косяки</summary>' + badList + '</details>' +
+    '<details><summary>Что получается хорошо</summary>' + goodList + '</details>' +
+    '<div class="muted" style="margin-top:10px">' + esc(sk.note) + '</div>' +
+  '</div>';
+}
+
+/* ───── балл 3: руинометр ───── */
+function ruinCard(){
+  return '<div class="card"><h2>Балл 3 · руинометр <span>последние ' + RUIN_WINDOW + ' игр · ливы, фид, простой</span></h2>' +
+         '<div id="slot-ruin">' + ruinInner() + '</div></div>';
+}
+
+function ruinInner(){
+  var r = STATE.ruin;
+  if(!r) return '<div class="slotbox"><div class="muted">Нужно минимум 10 матчей.</div></div>';
+
+  if(r.n < 10){
+    return '<div class="slotbox">' +
+      '<div class="muted">Нужно минимум 10 матчей, а их ' + r.n + '.</div></div>';
+  }
+
+  var s = STATE.slow || {};
+  var loading = (s.state === 'run');
+
+  var levels = ['Нормис', 'Подпивас', 'Чуня ебаная', 'Уебище'];
+  var lv = ruinLevelInfo(r.score);
+  var i = lv.idx;
+  var cls = ['ok', 'warn', 'warn', 'bad'][i];
+
+  var steps = levels.map(function(name, k){
+    return '<div class="rstep' + (k === i ? ' on' : '') + '">' + name +
+           '<small>' + [0, 15, 40, 70][k] + '–' + (k === 3 ? 100 : [14, 39, 69][k]) + '</small></div>';
+  }).join('');
+
+  var parts = [];
+  if(r.leaves) parts.push('ливы ' + r.leaves);
+  if(r.heavy) parts.push('тяжёлый фид ' + r.heavy);
+  if(r.badGames) parts.push('плохих игр ' + r.badGames);
+  if(r.zeros) parts.push('нулевых ' + r.zeros);
+  if(r.parsedUsed && r.afk) parts.push('простой ' + r.afk);
+  if(r.parsedUsed && r.passive) parts.push('пассивный фид ' + r.passive);
+  if(r.parsedUsed && r.buybacks) parts.push('байбеки ' + r.buybacks);
+
+  var desc;
+  var badShare = (typeof r.share === 'number') ? r.share : (typeof r.rate === 'number' ? r.rate : (r.n ? r.bad / r.n : 0));
+  if(r.bad){
+    desc = 'Руин примерно в каждой ' + Math.max(1, Math.round(1 / Math.max(badShare, 0.005))) + '-й игре (' +
+           pct(badShare) + '). Найдено: ' + parts.join(', ') + '.';
+  } else {
+    desc = 'Руинов не найдено.';
+  }
+
+  var lightPct = (typeof r.lightShare === 'number') ? r.lightShare : 0;
+  var deepTxt = r.parsedUsed
+    ? ('глубокий слой ' + pct(r.deepShare) + ' (распарсено ' + r.parsedN + ', вес ' + (r.deepBad || 0).toFixed(1) + ')')
+    : ('глубокий слой не применён (распарсено ' + r.parsedN + ' из ' + RUIN_DEEP_MIN + ' нужных)');
+
+  var layers = '<div class="muted" style="margin-top:8px">' +
+    'Лёгкий слой (последние ' + r.n + ' стандартных игр): ' + pct(lightPct) + ' испорченных, найдено ' + (parts.length ? parts.join(', ') : 'ничего') + '.<br>' +
+    'Глубокий слой: ' + deepTxt + '.<br>' +
+    'Итог: ' + (r.parsedUsed ? (Math.round(RUIN_LIGHT_W * 100) + '% лёгкий + ' + Math.round(RUIN_DEEP_W * 100) + '% глубокий') : 'только лёгкий слой') +
+    ', усадка малой выборки ×' + (r.n / (r.n + RUIN_SHRINK_K)).toFixed(2) + '.' +
+    '</div>';
+
+  var note = 'Последние ' + r.n + ' игр' +
+    (r.parsedN ? ', из них разобрано ' + r.parsedN : '') + ': ' + (parts.length ? parts.join(', ') : 'ничего') + '.' +
+    ' Проигрыш сам по себе и высокий винрейт не наказываются — только совокупность признаков (смерти, KDA, длительность).' +
+    (r.fallback ? ' Стандартных матчей не нашлось — посчитано по всем подряд.' : '') +
+    ' Намерения и чат это не видит — только статистика.';
+
+  var topHtml = '';
+  var top = Array.isArray(r.top) ? r.top : [];
+  if(top.length){
+    topHtml = '<details open><summary>Худшие матчи (' + top.length + ')</summary><div class="list" style="margin-top:6px">' +
+      top.map(function(t){
+        var h = heroOf(t.hid);
+        var kdaTxt = (t.k != null && t.d != null && t.a != null) ? (t.k + '/' + t.d + '/' + t.a) : '—';
+        var wTxt = t.win === true ? 'Победа' : t.win === false ? 'Поражение' : '—';
+        var col = t.w >= 1 ? 'var(--bad)' : 'var(--warn)';
+        return '<div class="mrow" style="border-left-color:' + col + '">' +
+          heroImg(h, 'hero', true) +
+          '<div class="mhero">' + esc(h.name) +
+            '<div class="muted">' + esc(kdaTxt) + ' · ' + fmtDur(t.dur || 0) + ' · ' + esc(wTxt) + '</div></div>' +
+          '<div class="mres" style="color:' + col + '">' + esc(t.reason) +
+            '<div class="muted">' + (t.w >= 1 ? 'вес 1.0' : 'вес 0.5') + '</div></div>' +
+        '</div>';
+      }).join('') +
+    '</div></details>';
+  }
+
+  var progHtml = '';
+  if(loading){
+    var pc2 = s.total ? Math.round(s.done / s.total * 100) : 4;
+    progHtml = '<div class="loadingline"><i></i><span>' +
+      (s.total
+        ? ('Уточняем по разобранным матчам: ' + s.done + ' из ' + s.total)
+        : 'Готовим список матчей…') +
+      '</span></div>' +
+      '<div class="prog"><i style="width:' + pc2 + '%"></i></div>';
+  }
+
+  return '<div class="slotbox">' +
+    '<div class="det-top">' +
+      '<div class="det-verdict ' + cls + '">' + lv.label + '</div>' +
+      '<div class="det-score ' + cls + '">' + r.score + '<span> / 100</span></div>' +
+    '</div>' +
+    '<div class="rsteps">' + steps + '</div>' +
+    '<div class="verdict-desc">' + esc(desc) + '</div>' +
+    layers +
+    progHtml +
+    topHtml +
+    '<div class="muted" style="margin-top:10px">' + esc(note) + '</div>' +
+  '</div>';
+}
+
+function highlightsCard(a){
+  var st = a.streaks;
+  var sig = a.sigHero;
+  if(!st && !sig) return '';
+  var sHero = sig ? heroOf(sig.hero_id) : null;
+  return '<div class="card"><h2>История и хайлайты</h2>' +
+    '<div class="highlights">' +
+      (st ? '<div class="hl"><div class="hl-k">На кураже (в выборке)</div>' +
+        '<div class="hl-v" style="color:var(--ok)">' + st.maxW + ' побед подряд</div>' +
+        '<div class="hl-s">' + (st.maxW > 1 ? (fmtDate(st.bestWS) + ' – ' + fmtDate(st.bestWE)) : '—') + '</div></div>' +
+        '<div class="hl"><div class="hl-k">Чёрная полоса</div>' +
+        '<div class="hl-v" style="color:var(--bad)">' + st.maxL + ' поражений подряд</div>' +
+        '<div class="hl-s">' + (st.maxL > 1 ? (fmtDate(st.bestLS) + ' – ' + fmtDate(st.bestLE)) : '—') + '</div></div>' : '') +
+      (sig ? '<div class="hl"><div class="hl-k">Любимый герой (за всё время)</div>' +
+        '<div class="hl-v">' + esc(sHero.name) + '</div>' +
+        '<div class="hl-s">' + sig.games + ' игр' + (sig.share ? ' (' + pct(sig.share) + ' всех)' : '') + ' · ' + pct(sig.wr) + ' побед</div></div>' : '') +
+      '<div class="hl"><div class="hl-k">Активность</div>' +
+        '<div class="hl-v">' + (a.perMonth != null ? a.perMonth.toFixed(1) + ' игр/мес' : '—') + '</div>' +
+        '<div class="hl-s">медианный перерыв: ' + (a.medianInterval != null ? a.medianInterval.toFixed(1) + ' дн' : '—') + '</div></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function signalsCard(a){
+  if(!a.rows.length) return '';
+  var sigRows = a.rows.map(function(r){
+    return '<div class="mrow ' + (r.ok ? 'yes' : 'no') + '">' +
+      '<div class="mhero">' + (r.ok ? '⚠ ' : '✓ ') + esc(r.name) +
+        '<div class="muted">' + esc(r.note) + '</div></div>' +
+    '</div>';
+  }).join('');
+  return '<div class="card"><h2>Сигналы детектора <span>' + a.conf + ' активных</span></h2>' +
+    '<div class="list">' + sigRows + '</div>' +
+    '<details><summary>Что говорит в пользу аккаунта</summary>' +
+      (a.whyOk.length
+        ? '<ul class="reasons">' + a.whyOk.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>'
+        : '<div class="muted" style="margin-top:6px">Все ключевые проверки сработали в минус</div>') +
+    '</details>' +
+  '</div>';
+}
+
+function metricsCard(a){
+  if(!a.metrics.length) return '';
+  var rows = a.metrics.map(function(m){
+    var col = m.ratio >= 1.15 ? 'var(--bad)' : m.ratio <= 0.95 ? 'var(--ok)' : 'var(--muted)';
+    return '<div class="cmp" style="margin-bottom:5px">' +
+      '<div class="n">' + esc(m.label) + '</div>' +
+      '<div class="v">' + m.fmt(m.w) + '</div>' +
+      '<div class="v muted">' + m.fmt(m.h) + '</div>' +
+      '<div class="v" style="color:' + col + ';font-weight:700">' + m.ratio.toFixed(2) + '×</div>' +
+    '</div>';
+  }).join('');
+  return '<div class="card"><h2>Показатели: окно против прошлых игр</h2>' +
+    '<div class="cmp" style="margin-bottom:6px">' +
+      '<div class="h">метрика</div><div class="h" style="text-align:right">окно</div>' +
+      '<div class="h" style="text-align:right">база</div><div class="h" style="text-align:right">раз</div>' +
+    '</div>' + rows +
+  '</div>';
+}
+
+function poolCard(a, win){
+  var n = win.length;
+  if(!n) return '';
+  var top = pool(win).slice(0, 5);
+  var rows = top.map(function(h){
+    var hero = heroOf(h.hero_id);
+    var share = h.games / n;
+    var wr = Math.round(h.wr * 100);
+    var col = wr >= 55 ? 'var(--ok)' : wr < 45 ? 'var(--bad)' : 'var(--acc)';
+    var refG = (a.refMap && a.refMap[h.hero_id]) || 0;
+    var isNew = a.refTotal ? (refG / a.refTotal) < 0.02 : false;
+    return '<div class="mrow">' +
+      heroImg(hero, 'hero', true) +
+      '<div class="mhero">' + esc(hero.name) +
+        (isNew ? '<span class="tag new">новый</span>' : '') +
+        '<div class="bar-i"><i style="width:' + Math.round(share * 100) + '%;background:' + col + '"></i></div>' +
+        '<div class="muted">' + h.games + ' из ' + n + ' · KDA ' + h.kda.toFixed(1) +
+        (a.refTotal ? ' · в базе ' + refG : '') + '</div></div>' +
+      '<div class="mres">' + wr + '%<div class="muted">винрейт</div></div>' +
+    '</div>';
+  }).join('');
+  return '<div class="card"><h2>Герои в окне (последние ' + n + ')</h2><div class="list">' + rows + '</div></div>';
+}
+
+function matchRow(m){
+  var h = heroOf(m.hero_id), win = isWin(m), party = (m.party_size || 0) > 1;
+  var tag = (isTurbo(m) ? '<span class="tag">turbo</span>' : isRanked(m) ? '<span class="tag r">ranked</span>' : '') +
+            (party ? '<span class="tag p">пати ' + m.party_size + '</span>' : '');
+  return '<div class="mrow ' + (win ? 'win' : 'loss') + '">' +
+    heroImg(h, 'hero', true) +
+    '<div class="mhero">' + esc(h.name) + tag +
+      '<div class="muted">' + (m.kills || 0) + '/' + (m.deaths || 0) + '/' + (m.assists || 0) +
+      ' · ' + Math.round(m.gold_per_min || 0) + ' GPM</div></div>' +
+    '<div class="mres" style="color:' + (win ? 'var(--ok)' : 'var(--bad)') + '">' + (win ? 'Победа' : 'Поражение') +
+      '<div class="muted">' + fmtDur(m.duration) + ' · ' + ago(m.start_time) + '</div></div>' +
+  '</div>';
+}
+
+function matchesCard(win){
+  if(!win.length) return '';
+  var first = win.slice(0, SHOW_MATCHES).map(matchRow).join('');
+  var rest = win.slice(SHOW_MATCHES);
+  return '<div class="card"><h2>Последние матчи окна</h2><div class="list">' + first + '</div>' +
+    (rest.length ? '<details><summary>Показать остальные ' + rest.length + '</summary>' +
+      '<div class="list" style="margin-top:6px">' + rest.map(matchRow).join('') + '</div></details>' : '') +
+  '</div>';
+}
+
+function actionsCard(){
+  return '<div class="actions">' +
+    '<button class="ghost" type="button" id="copy">Скопировать итог</button>' +
+    '<button class="ghost" type="button" id="share">Ссылка на проверку</button>' +
+  '</div>';
+}
+
+function refreshCard(){
+  return '<div class="card refresh"><h2>Пересчёт парсинга</h2>' +
+    '<div class="muted">Просит OpenDota заново разобрать последние матчи — после этого появится больше данных ' +
+      'для уровня игры и руинометра (варды, урон по строениям, участие в драках, простой). ' +
+      'Обычно хватает 1–2 минут.</div>' +
+    '<div class="bigrow"><button class="big" type="button" id="parse">Обновить парсинг</button></div>' +
+  '</div>';
+}
+
+function paint(){
+  if(!STATE) return;
+  var out = byId('out'); if(!out) return;
+  var a = analyze(STATE.p, STATE.matches, STATE.wl, STATE.heroList);
+  STATE.a = a;
+  STATE.parsed = collectParsed();
+  STATE.ruin = analyzeRuin(STATE.matches, STATE.parsed, RUIN_WINDOW);
+  var win = pickWindow(STATE.matches).win;
+  out.innerHTML = playerCard(STATE.p, a, STATE.note) +
+                  skillCard() +
+                  ruinCard() +
+                  highlightsCard(a) +
+                  signalsCard(a) +
+                  metricsCard(a) +
+                  poolCard(a, win) +
+                  matchesCard(win) +
+                  actionsCard() +
+                  refreshCard();
+  bindActions(STATE.id);
+
+  var w = byId('heroeswarn');
+  if(w){
+    if(HEROES){ w.style.display = 'none'; w.innerHTML = ''; }
+    else { w.style.display = 'block'; w.innerHTML = 'Справочник героев не загрузился — показаны ID.'; }
+  }
+}
+
+/* перерисовывает только медленные слоты, чтобы не сбивать прокрутку */
+function paintSlots(){
+  if(!STATE) return;
+  STATE.parsed = collectParsed();
+  STATE.ruin = analyzeRuin(STATE.matches, STATE.parsed, RUIN_WINDOW);
+  var sk = byId('slot-skill');
+  if(sk) sk.innerHTML = skillInner();
+  var rs = byId('slot-ruin');
+  if(rs) rs.innerHTML = ruinInner();
+}
+
+function scheduleHeroRetry(n){
+  if(HEROES || n >= 3) return;
+  sleep(1200 * (n + 1)).then(loadHeroes).then(function(){ if(HEROES) paint(); }).catch(function(){ scheduleHeroRetry(n + 1); });
+}
+
+function copyText(txt){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(txt).then(function(){ return true; }, function(){ return false; });
+  }
+  var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  return Promise.resolve(ok);
+}
+
+function bindActions(id){
+  var c = byId('copy');
+  if(c) c.onclick = function(){
+    if(!STATE || !STATE.a) return;
+    var a = STATE.a, prof = STATE.p.profile || {};
+    var sk = STATE.skill, r = STATE.ruin;
+    var txt = [
+      'Дота Чекер · ' + (prof.personaname || 'игрок') + ' (ID ' + id + ')',
+      'Смурф/буст: ' + a.label + ' (' + a.score + '/100)',
+      sk ? ('Уровень игры: ' + sk.score + '/100 (по ' + sk.n + (sk.blind ? ' играм, без парсинга)' : ' разобранным' + (sk.prelim ? ', предварительно)' : ')'))) : 'Уровень игры: —',
+      r ? ('Руинометр: ' + r.score + '/100 (последние ' + r.n + ' игр)') : 'Руинометр: —',
+      'Игр за всё время: ' + a.lifeGames + ' · Общий WR: ' + pct(a.lifeWr),
+      'Окно ' + a.n + ' игр: ' + pct(a.wr),
+      a.verdict
+    ].join('\n');
+    copyText(txt).then(function(ok){
+      c.textContent = ok ? 'Скопировано' : 'Не вышло';
+      setTimeout(function(){ c.textContent = 'Скопировать итог'; }, 1600);
+    });
+  };
+  var sh = byId('share');
+  if(sh) sh.onclick = function(){
+    copyText(location.origin + location.pathname + '#id=' + id).then(function(ok){
+      sh.textContent = ok ? 'Ссылка скопирована' : 'Не вышло';
+      setTimeout(function(){ sh.textContent = 'Ссылка на проверку'; }, 1600);
+    });
+  };
+  var pa = byId('parse');
+  if(pa) pa.onclick = function(){
+    pa.disabled = true; pa.textContent = 'Запрашиваю…';
+    request('/players/' + id + '/refresh', {method:'POST'}).then(function(){
+      pa.textContent = 'Запрос отправлен — обновите через минуту';
+    }, function(e){
+      pa.disabled = false;
+      pa.textContent = 'Ошибка: ' + ((e && e.message) || e);
+    });
+  };
+}
+
+function pushHistory(id, label){
+  var h = readLS(NS + '.hist', []);
+  if(!Array.isArray(h)) h = [];
+  h = h.filter(function(x){ return x && x.id !== id; });
+  h.unshift({id:id, label:label});
+  writeLS(NS + '.hist', h.slice(0, 6));
+  renderChips();
+}
+function renderChips(){
+  var box = byId('chips'); if(!box) return;
+  var h = readLS(NS + '.hist', []);
+  if(!Array.isArray(h) || !h.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<span class="chip-h">Недавние</span>' + h.map(function(x){
+    return '<button class="chip" type="button" data-id="' + esc(x.id) + '">' + esc(x.label) + '</button>';
+  }).join('');
+}
+
+/* ───── экран большой загрузки ───── */
+var LOAD_STAGES = ['Определяем аккаунт', 'Загружаю профиль и матчи', 'Считаю статистику'];
+var LOAD = {started:0, timer:null, stage:0, sub:''};
+
+function loadingHTML(){
+  var steps = LOAD_STAGES.map(function(name, i){
+    var cls = i < LOAD.stage ? ' done' : (i === LOAD.stage ? ' now' : '');
+    return '<div class="lstep' + cls + '"><i></i><span>' + esc(name) + '</span></div>';
+  }).join('');
+  return '<div class="card">' +
+    '<div class="spin"><i></i><div><b>Проверяю профиль</b>' +
+      '<div class="muted" id="loadsub">' + esc(LOAD.sub) + '</div></div></div>' +
+    '<div class="lsteps">' + steps + '</div>' +
+    '<div class="prog indet"><i></i></div>' +
+    '<div class="loadmeta"><span id="loadtime">0.0 с</span><span id="loadhint">обычно 5–15 секунд</span></div>' +
+  '</div>';
+}
+function startLoading(out){
+  LOAD.started = Date.now();
+  LOAD.stage = 0;
+  LOAD.sub = 'Ищу аккаунт в OpenDota…';
+  if(LOAD.timer){ clearInterval(LOAD.timer); LOAD.timer = null; }
+  if(out) out.innerHTML = loadingHTML();
+  LOAD.timer = setInterval(tickLoading, 250);
+}
+function stopLoading(){
+  if(LOAD.timer){ clearInterval(LOAD.timer); LOAD.timer = null; }
+}
+function setLoadStage(stage, sub){
+  LOAD.stage = stage;
+  if(sub != null) LOAD.sub = sub;
+  var out = byId('out');
+  if(out && byId('loadtime')) out.innerHTML = loadingHTML();
+}
+function tickLoading(){
+  var secs = (Date.now() - LOAD.started) / 1000;
+  var t = byId('loadtime');
+  if(t) t.textContent = secs.toFixed(1) + ' с';
+  var h = byId('loadhint');
+  if(h && secs > 12){
+    h.textContent = 'OpenDota отвечает медленно — ждём и повторяем при обрыве…';
+    h.style.color = 'var(--warn)';
+  }
+}
+
+/* ───── применение данных и медленная фаза ───── */
+function applyData(id, p, matches, wl, heroList, note, opts){
+  opts = opts || {};
+  var old = STATE;
+  var list = (matches || []).filter(function(m){ return m && m.hero_id && m.start_time; });
+  if(!list.length) throw new Error('У аккаунта нет открытых матчей.');
+  var cand = parsedCandidates(list);
+  var samePerson = !!(old && old.id === id);
+  var plim = (old && old.parseLimit) ? old.parseLimit : PARSE_N;
+
+  STATE = {
+    id: id, p: p, matches: list, wl: wl || {}, heroList: heroList || null, note: note || '',
+    a: null, ruin: null,
+    skill: samePerson ? old.skill : null,
+    parsedByMatch: (samePerson && old.parsedByMatch) ? old.parsedByMatch : {},
+    parsed: [],
+    parseLimit: plim,
+    fromCache: !!opts.cache, cachedAt: opts.t || null,
+    slow: {state: cand.length ? 'run' : 'done', phase:'parse', done:0,
+           total: Math.min(cand.length, plim), bench:0}
+  };
+  STATE.parsed = collectParsed();
+
+  stopLoading();
+  if(!cand.length) STATE.skill = skillFallback(list);
+  paint();
+  if(cand.length) startSlow(list);
+  return STATE;
+}
+
+function setFreshPill(){
+  var el = byId('freshpill');
+  if(el){ el.className = 'pill ok'; el.textContent = 'данные свежие'; }
+}
+
+function showNetWarn(msg){
+  var nw = byId('netwarn');
+  if(!nw) return;
+  nw.innerHTML = '<div class="warnbanner"><b>Свежие данные не пришли:</b> ' + esc(msg) +
+    '<br>Показан сохранённый профиль из кэша. Можно нажать «Проверить» ещё раз.</div>';
+}
+
+/* ── parsedByMatch копится и НЕ перезаписывается,
+   поэтому руинометр всегда считается по всем разобранным матчам окна,
+   а уровень игры — по первым parseLimit из них.
+   Кэш-хиты поднимаются синхронно: переключение 20/40 не тянет сеть заново. ── */
+function collectParsed(){
+  if(!STATE || !STATE.parsedByMatch) return [];
+  var out = [], seen = {}, i, m, s;
+  var cand = (STATE.matches || []).slice().sort(function(a, b){ return b.start_time - a.start_time; });
+  for(i = 0; i < cand.length; i++){
+    m = cand[i];
+    if(!m || seen[m.match_id]) continue;
+    seen[m.match_id] = 1;
+    s = STATE.parsedByMatch[m.match_id];
+    if(s) out.push(s);
+  }
+  return out;
+}
+
+function parsedForSkill(){
+  if(!STATE || !STATE.parsedByMatch) return [];
+  var lim = STATE.parseLimit || PARSE_N;
+  var cand = parsedCandidates(STATE.matches || []).slice(0, lim);
+  var out = [], i, s;
+  for(i = 0; i < cand.length; i++){
+    s = STATE.parsedByMatch[cand[i].match_id];
+    if(s) out.push(s);
+  }
+  return out;
+}
+
+function startSlow(matches){
+  var tok = ++SLOW_TOKEN;
+  if(!STATE) return Promise.resolve();
+  var lim = STATE.parseLimit || PARSE_N;
+  var cand = parsedCandidates(matches).slice(0, lim);
+
+  STATE.parsedByMatch = STATE.parsedByMatch || {};
+  STATE.slow = STATE.slow || {};
+
+  if(!cand.length){
+    STATE.slow.state = 'done';
+    STATE.slow.total = 0;
+    STATE.slow.done = 0;
+    STATE.parsed = collectParsed();
+    if(!STATE.skill) STATE.skill = skillFallback(STATE.matches);
+    paintSlots();
+    return Promise.resolve();
+  }
+
+  /* 1) поднимаем всё, что уже в кэше — мгновенно, без сети и без sleep */
+  var pending = [], i, c;
+  for(i = 0; i < cand.length; i++){
+    c = readParsed(cand[i]);
+    if(c) STATE.parsedByMatch[cand[i].match_id] = c;
+    else pending.push(cand[i]);
+  }
+  STATE.parsed = collectParsed();
+  STATE.slow.total = pending.length;
+  STATE.slow.done = 0;
+
+  /* 2) всё из кэша — считаем сразу */
+  if(!pending.length){
+    STATE.slow.state = 'done';
+    STATE.slow.phase = 'bench';
+    return finalizeSkill(tok);
+  }
+
+  STATE.slow.state = 'run';
+  STATE.slow.phase = 'parse';
+  paintSlots();
+
+  var idx = 0;
+  function step(){
+    if(tok !== SLOW_TOKEN || !STATE) return Promise.resolve();
+    if(idx >= pending.length) return Promise.resolve();
+    var m = pending[idx++];
+    return getParsed(m).then(function(s){
+      if(tok !== SLOW_TOKEN || !STATE) return;
+      if(s) STATE.parsedByMatch[m.match_id] = s;
+      STATE.slow.done = idx;
+      STATE.parsed = collectParsed();
+      paintSlots();
+      return idx < pending.length ? sleep(PARSE_GAP) : null;
+    }, function(){
+      if(tok !== SLOW_TOKEN || !STATE) return;
+      STATE.slow.done = idx;
+      paintSlots();
+      return idx < pending.length ? sleep(PARSE_GAP) : null;
+    }).then(step);
+  }
+
+  return step().then(function(){
+    if(tok !== SLOW_TOKEN || !STATE) return;
+    return finalizeSkill(tok);
+  }).catch(function(){
+    if(tok !== SLOW_TOKEN || !STATE) return;
+    if(!STATE.skill) STATE.skill = skillFallback(STATE.matches);
+    STATE.slow.state = 'done';
+    STATE.slow.fail = true;
+    paintSlots();
+  });
+}
+
+function finalizeSkill(tok){
+  if(tok !== SLOW_TOKEN || !STATE) return Promise.resolve();
+  var list = parsedForSkill();
+  if(!list.length){
+    STATE.skill = skillFallback(STATE.matches);
+    STATE.slow.state = 'done';
+    paintSlots();
+    return Promise.resolve();
+  }
+  STATE.slow.state = 'run';
+  STATE.slow.phase = 'bench';
+  paintSlots();
+  return buildSkill(tok, list).then(function(){
+    if(tok !== SLOW_TOKEN || !STATE) return;
+    if(!STATE.skill) STATE.skill = skillFallback(STATE.matches);
+    STATE.slow.state = 'done';
+    paintSlots();
+  }, function(){
+    if(tok !== SLOW_TOKEN || !STATE) return;
+    if(!STATE.skill) STATE.skill = skillFallback(STATE.matches);
+    STATE.slow.state = 'done';
+    paintSlots();
+  });
+}
+
+function buildSkill(tok, parsed){
+  var heroes = [];
+  parsed.forEach(function(m){ if(m.hid && heroes.indexOf(m.hid) < 0) heroes.push(m.hid); });
+  heroes = heroes.slice(0, 6);
+
+  var benches = {}, used = 0;
+
+  function next(i){
+    if(tok !== SLOW_TOKEN || !STATE) return Promise.resolve();
+    if(i >= heroes.length) return Promise.resolve();
+    return getBench(heroes[i]).then(function(b){
+      if(b && tok === SLOW_TOKEN && STATE){ benches[heroes[i]] = b; used++; }
+    }, function(){}).then(function(){ return next(i + 1); });
+  }
+
+  return next(0).then(function(){
+    if(tok !== SLOW_TOKEN || !STATE) return;
+    STATE.skill = computeSkill(parsed, benches, used);
+  });
+}
+
+/* ───── основной запуск ───── */
+function run(raw){
+  if(RUNNING) return Promise.resolve();
+  RUNNING = true;
+  var input = byId('q'), btn = byId('go'), out = byId('out');
+  var q = String(raw == null ? (input ? input.value : '') : raw).replace(/^\s+|\s+$/g, '');
+  if(!q){ RUNNING = false; if(input) input.focus(); return Promise.resolve(); }
+  if(btn) btn.disabled = true;
+
+  var token = ++RUN_TOKEN;
+  var started = Date.now(), id = null;
+  var nw = byId('netwarn'); if(nw) nw.innerHTML = '';
+
+  startLoading(out);
+  var heroesPromise = loadHeroes().catch(function(){ return null; });
+
+  return resolveAccount(q).then(function(resolved){
+    id = resolved.id;
+    setLoadStage(1, 'Профиль, матчи, винрейт…');
+
+    /* сначала показываем сохранённое — карточка появляется сразу */
+    var cached = readProfileCache(id);
+    if(cached && token === RUN_TOKEN){
+      try{
+        applyData(id, cached.p, cached.m, cached.wl, cached.h, cached.n || resolved.note, {cache:true, t: cached.t});
+      }catch(e){}
+    }
+
+    return Promise.all([
+      request('/players/' + id),
+      request('/players/' + id + '/matches?limit=' + FETCH_LIMIT + MATCH_FIELDS),
+      request('/players/' + id + '/wl').catch(function(){ return null; }),
+      request('/players/' + id + '/heroes').catch(function(){ return null; }),
+      heroesPromise
+    ]).then(function(arr){ return {resolved:resolved, p:arr[0], matches:arr[1], wl:arr[2], heroes:arr[3]}; });
+  }).then(function(d){
+    var usual = Array.isArray(d.matches) ? d.matches : null;
+    if(!d.p || !d.p.profile || !usual || usual.length >= 10) return d;
+    var T = 'significant=0&game_mode=23', base = '/players/' + id;
+    return request(base + '/matches?limit=' + FETCH_LIMIT + '&' + T + MATCH_FIELDS).then(function(turbo){
+      if(!Array.isArray(turbo) || turbo.length <= usual.length) return d;
+      return Promise.all([
+        request(base + '/wl?' + T).catch(function(){ return null; }),
+        request(base + '/heroes?' + T).catch(function(){ return null; })
+      ]).then(function(x){ d.matches = turbo; d.wl = x[0]; d.heroes = x[1]; return d; });
+    }).catch(function(){ return d; });
+  }).then(function(d){
+    if(token !== RUN_TOKEN) return;
+    var p = d.p;
+    if(p && p.error) throw new Error(String(p.error));
+    if(!p || !p.profile) throw new Error('OpenDota не знает такой аккаунт.');
+    var list = Array.isArray(d.matches) ? d.matches.filter(function(m){ return m && m.hero_id && m.start_time; }) : [];
+    if(!list.length) throw new Error('У аккаунта нет открытых матчей.');
+
+    var cand = parsedCandidates(list);
+    LAST_DIAG = {ok:true, id:id, matches:list.length, parsedCand:cand.length, heroesLoaded:!!HEROES};
+
+    saveProfileCache(id, {p:p, m:list, wl:d.wl, h:d.heroes, n:d.resolved.note});
+
+    var same = STATE && STATE.id === id && sameMatches(STATE.matches, list);
+    if(same){
+      STATE.fromCache = false; STATE.cachedAt = null;
+      STATE.note = d.resolved.note || STATE.note;
+      setFreshPill();
+      stopLoading();
+    } else {
+      applyData(id, p, list, d.wl, d.heroes, d.resolved.note, {cache:false});
+    }
+
+    pushHistory(id, p.profile.personaname || ('ID ' + id));
+    try{ if(location.hash !== '#id=' + id) history.replaceState(null, '', '#id=' + id); }catch(e){}
+    if(!HEROES) scheduleHeroRetry(0);
+  }).catch(function(e){
+    if(token !== RUN_TOKEN) return;
+    var msg = (e && e.message) ? e.message : String(e);
+    LAST_DIAG = {ok:false, error:msg};
+    stopLoading();
+    if(STATE && STATE.id === id && STATE.p && STATE.p.profile){
+      showNetWarn(msg);
+    } else {
+      STATE = null;
+      if(out) out.innerHTML = '<div class="card err"><b>Не вышло:</b> ' + esc(msg) + '</div>';
+    }
+  }).then(function(){
+    stopLoading();
+    var wait = 250 - (Date.now() - started);
+    return wait > 0 ? sleep(wait) : null;
+  }).then(function(){
+    RUNNING = false;
+    if(btn) btn.disabled = false;
+  });
+}
+
+function paintLogo(){
+  var lk = document.querySelector('link[rel="icon"]');
+  if(lk) lk.href = LOGO;
+  var box = byId('logoBox');
+  if(box && !box.firstChild){
+    box.innerHTML = '<img src="' + LOGO + '" alt="" style="width:100%;height:100%;object-fit:contain;display:block">';
+  }
+}
+
+function bind(){
+  paintLogo();
+  var form = byId('form'), input = byId('q');
+  if(!form || !input) return;
+  form.addEventListener('submit', function(e){ e.preventDefault(); run(); });
+  var chips = byId('chips');
+  if(chips) chips.addEventListener('click', function(e){
+    var t = e.target;
+    while(t && t !== chips && !(t.className && String(t.className).indexOf('chip') >= 0)) t = t.parentNode;
+    if(t && t.getAttribute && t.getAttribute('data-id')){ input.value = t.getAttribute('data-id'); run(t.getAttribute('data-id')); }
+  });
+
+  /* переключатель глубины разбора: только пересчёт skill по подмножеству,
+     руинометр при этом не трогаем — он всегда по всем разобранным окна */
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    while(t && t.nodeType === 1 && !t.getAttribute('data-parse')) t = t.parentNode;
+    if(!t || t.nodeType !== 1) return;
+    var n = Number(t.getAttribute('data-parse'));
+    if(!STATE || !isFinite(n) || n <= 0) return;
+    if((STATE.parseLimit || PARSE_N) === n) return;
+    STATE.parseLimit = n;
+    STATE.skill = null;
+    STATE.slow = {state:'run', phase:'parse', done:0,
+                  total: Math.min(parsedCandidates(STATE.matches).length, n), bench:0};
+    paintSlots();
+    startSlow(STATE.matches);
+  });
+
+  var db = byId('diagbtn');
+  if(db) db.onclick = function(){
+    var errs = (window.__dcErr && window.__dcErr.length) ? window.__dcErr.join(' | ') : 'нет';
+    byId('diag').innerHTML = '<div class="card muted" style="overflow-wrap:anywhere">' +
+      esc('v' + VERSION + ' · героев: ' + (HEROES ? countKeys(HEROES) : 0) + ' · ошибки: ' + errs + ' · запрос: ' + JSON.stringify(LAST_DIAG)) + '</div>';
+  };
+  renderChips();
+  var m = location.hash.match(/id=(\d{1,10})/);
+  if(m){ input.value = m[1]; run(m[1]); }
+  var bw = byId('bootwarn'); if(bw) bw.style.display = 'none';
+  window.__dcBooted = true;
+}
+
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+else bind();
+})();
+</script>
+</body>
+</html>
